@@ -1,0 +1,21 @@
+node_modules/
+test-results/
+playwright-report/
+private/
+.env
+.DS_Store
+Thumbs.db
+My Winter Void adventure*.txt
+
+# Keep local-only school documents and playtest captures out of commits.
+*.docx
+*.pptx
+*.pdf
+*.png
+*.jpg
+*.jpeg
+*.zip
+*.log
+*.env.*
+screenshots/
+saves/
