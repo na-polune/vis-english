@@ -1,0 +1,494 @@
+[data-scene='explore'] #game {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+}
+.trailView {
+  width: min(1240px, 100%, max(860px, calc((100svh - 276px) * 2)));
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 17px;
+  background: #0b1e42;
+  border: 2px solid #678bb9;
+  box-shadow:
+    0 6px #040d21,
+    0 16px 44px #020a24a3;
+}
+.missionBar,
+.guidance,
+.tallies,
+.tallies span,
+.walkKeys,
+.touchPad {
+  display: flex;
+  align-items: center;
+}
+.missionBar,
+.guidance {
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 22px;
+  background: linear-gradient(130deg, #183862, #0a1a39 70%);
+}
+.placeTitle small {
+  color: #c5dafa;
+  font-size: 15px;
+  font-weight: 700;
+}
+.placeTitle h2 {
+  margin: 0;
+  font-size: clamp(26px, 2.6vw, 36px);
+  color: #ffe391;
+  line-height: 1;
+}
+.missionGoal {
+  box-shadow: none;
+  background: #081a3a;
+  border: 1px solid #4c6b99;
+  text-align: left;
+  gap: 11px;
+  padding: 6px 13px;
+  font:
+    700 17px/1.3 'Trebuchet MS',
+    sans-serif;
+}
+.missionGoal img {
+  width: 43px;
+}
+.missionGoal small {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+  color: var(--gold);
+}
+.missionGoal svg {
+  width: 16px;
+  height: 15px;
+}
+.tallies {
+  gap: 16px;
+  font: 26px Jersey;
+  white-space: nowrap;
+}
+.tallies span {
+  gap: 6px;
+}
+.tallies img {
+  width: 32px;
+}
+.roamHP {
+  color: #ffabc2;
+}
+#horizon {
+  width: 100%;
+  overflow: hidden;
+  position: relative;
+  border-block: 2px solid #7194c2;
+}
+#terrain {
+  width: 100%;
+  min-width: 735px;
+  aspect-ratio: 2;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background-size: 100% 100%;
+  container-type: inline-size;
+  touch-action: manipulation;
+  cursor: crosshair;
+  user-select: none;
+}
+#terrain:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 44px #05112f85;
+  pointer-events: none;
+  z-index: 500;
+}
+#walker,
+#follower,
+.entity {
+  position: absolute;
+  width: 8.6%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -95%);
+  pointer-events: none;
+}
+#terrain .entity,
+#terrain .entity:hover,
+#terrain .entity:active {
+  pointer-events: auto;
+  min-height: 0;
+  display: block;
+  border: 0;
+  background: none;
+  border-radius: 6px;
+  box-shadow: none;
+  transform: translate(-50%, -95%);
+  padding: 0;
+  touch-action: manipulation;
+  transition: none;
+  line-height: 1;
+}
+#terrain .entity:hover {
+  filter: brightness(1.16);
+}
+#terrain .entity:before,
+#walker:before,
+#follower:before {
+  position: absolute;
+  content: '';
+  inset: 82% 9% -2%;
+  background: #11153777;
+  border-radius: 100%;
+  filter: blur(2px);
+}
+.entity img,
+.figure,
+.figure img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  object-fit: contain;
+}
+.entity img,
+.figure img,
+.entity span,
+.entity i {
+  pointer-events: none;
+}
+.entity.patrol img,
+.entity.scroll img,
+.entity i {
+  animation: trailFloat 2s infinite ease-in-out;
+}
+.entity.patrol {
+  width: 7.3%;
+}
+.entity.patrol.west img,
+#walker.west .figure,
+#follower.west .helper {
+  scale: -1 1;
+}
+#follower {
+  width: 5.2%;
+}
+#follower .helper {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#follower .helper:before {
+  display: none;
+}
+#walker {
+  width: 9%;
+  z-index: 300;
+}
+#walker .figure img {
+  display: none;
+}
+#walker[data-step='0'] img:nth-child(1),
+#walker[data-step='1'] img:nth-child(2),
+#walker[data-step='2'] img:nth-child(3),
+#walker[data-step='3'] img:nth-child(4) {
+  display: block;
+}
+.entity.scroll {
+  width: 5.1%;
+}
+.entity.scroll img {
+  filter: drop-shadow(0 0 6px #fff992);
+}
+.entity.treasure {
+  width: 5.7%;
+}
+.entity.portal {
+  width: 11.2%;
+}
+.entity.sealed img {
+  filter: grayscale(0.6) brightness(0.68);
+}
+.entity.unlocked img {
+  filter: drop-shadow(0 0 12px #f5b9ff);
+}
+.entity i {
+  position: absolute;
+  left: 50%;
+  top: -35%;
+  translate: -50% 0;
+  display: grid;
+  place-items: center;
+  font: clamp(23px, 2.5cqw, 34px) / 1 Jersey;
+  color: #40200b;
+  width: 1.08em;
+  height: 1.08em;
+  background: #ffda51;
+  border: 2px solid #fff0ab;
+  border-radius: 50%;
+  box-shadow: 0 2px 0 #281839;
+  z-index: 1;
+}
+.entity.portal i {
+  top: 34%;
+  animation: none;
+  width: 1.4em;
+  height: 1.4em;
+}
+.entity.portal i svg {
+  width: 0.85em;
+  height: 0.85em;
+}
+.entity span,
+#walker span {
+  position: absolute;
+  display: block;
+  white-space: nowrap;
+  left: 50%;
+  translate: -50% 0;
+  top: 98%;
+  font:
+    700 clamp(13px, 1.38cqw, 17px) / 1.15 'Trebuchet MS',
+    sans-serif;
+  color: #fff;
+  background: #0b1433ed;
+  padding: 3px 8px 4px;
+  border: 1px solid #b0c7f8;
+  border-radius: 7px;
+  box-shadow: 0 2px 1px #02113466;
+}
+.entity.scroll span {
+  background: #fff1bb;
+  color: #402313;
+  border-color: #75421a;
+}
+.entity.patrol span {
+  background: #4a1530;
+  border-color: #ff8b9a;
+}
+.entity.unlocked span {
+  background: #542991;
+}
+#walker span {
+  top: auto;
+  bottom: 99%;
+  background: #065960;
+  border-color: #97ffe3;
+  max-width: 14cqw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.entity.nearby span,
+.entity:hover span {
+  border-color: #fff5cb;
+  box-shadow: 0 0 0 2px #ffb932;
+}
+#waypoint {
+  position: absolute;
+  border: 3px solid #fff3a4;
+  border-radius: 100%;
+  width: 36px;
+  height: 18px;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 10px #f9b337;
+  pointer-events: none;
+}
+@keyframes trailFloat {
+  50% {
+    transform: translateY(-4px);
+  }
+}
+.guidance {
+  padding: 10px 22px;
+  font:
+    600 16px 'Trebuchet MS',
+    sans-serif;
+  color: #dceeff;
+}
+.walkKeys {
+  gap: 10px;
+}
+.walkKeys kbd {
+  font: 21px Jersey;
+  border: 1px solid #92add6;
+  background: #081532;
+  border-radius: 6px;
+  padding: 3px 9px 5px;
+  box-shadow: 0 2px #030d27;
+}
+.guidance small {
+  font-size: 16px;
+}
+#interact {
+  min-width: 144px;
+  padding: 4px 13px;
+  min-height: 42px;
+}
+#interact:after {
+  content: 'E';
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  font: 600 14px sans-serif;
+  padding: 2px 5px;
+}
+.touchPad {
+  display: none;
+  gap: 7px;
+}
+.touchPad button {
+  padding: 0;
+  width: 44px;
+  min-height: 44px;
+  touch-action: none;
+  user-select: none;
+}
+.conversation {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+}
+.conversation img {
+  width: min(26%, 120px);
+}
+.conversation h3,
+.clue h3 {
+  margin: 0;
+}
+.conversation p,
+.clue p {
+  margin: 5px 0 0;
+}
+.clue {
+  margin: 20px 0;
+  background: #ffefc7;
+  color: #2d1a32;
+  padding: 15px 20px;
+  border-radius: 9px;
+}
+.clue h3 {
+  color: #492749;
+}
+.gathered {
+  font-weight: bold;
+  color: #7be8db;
+}
+@media (pointer: coarse), (max-width: 900px) {
+  .touchPad {
+    display: flex;
+  }
+  .walkKeys,
+  #interact:after {
+    display: none;
+  }
+  .guidance {
+    padding: 10px;
+    gap: 6px;
+  }
+  .tallies {
+    font-size: 21px;
+    gap: 9px;
+  }
+  .tallies img {
+    width: 25px;
+  }
+  .missionBar {
+    padding: 10px 13px;
+    gap: 9px;
+  }
+  .guidance small {
+    font-size: 14px;
+    text-align: center;
+  }
+}
+@media (max-width: 760px) {
+  [data-scene='explore'] #game {
+    padding: 6px 0;
+    align-items: flex-start;
+  }
+  .trailView {
+    border-radius: 10px;
+  }
+  .missionBar {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    padding: 9px 12px 11px;
+  }
+  .placeTitle small {
+    font-size: 13px;
+  }
+  .placeTitle h2 {
+    font-size: 24px;
+  }
+  .missionGoal {
+    grid-row: 2;
+    grid-column: 1/-1;
+    justify-content: flex-start;
+    font-size: 16px;
+  }
+  .missionGoal img {
+    width: 36px;
+  }
+  .missionGoal small {
+    font-size: 13px;
+  }
+  .tallies {
+    gap: 8px;
+  }
+  .tallies span {
+    gap: 3px;
+  }
+  .guidance small {
+    display: none;
+  }
+  #interact {
+    font-size: 22px;
+    min-width: 98px;
+    padding: 4px 7px;
+  }
+  .touchPad {
+    gap: 5px;
+  }
+  .touchPad button {
+    width: clamp(34px, 11vw, 46px);
+  }
+}
+@media (max-width: 370px) {
+  .tallies img {
+    width: 21px;
+  }
+  .missionBar {
+    padding: 8px;
+  }
+  .placeTitle h2 {
+    font-size: 20px;
+  }
+  .tallies {
+    font-size: 18px;
+  }
+}
+
+.field .rival.lesser {
+  height: 68%;
+}
+dialog .clue p {
+  color: #392441;
+}
+.entity span,
+#walker span {
+  text-shadow: none;
+}
+.entity.nearby span {
+  z-index: 2;
+}
+#terrain .entity span,
+#terrain .entity i {
+  pointer-events: auto;
+  cursor: pointer;
+}
+[data-scene='explore'] #notice {
+  pointer-events: none;
+}
