@@ -68,6 +68,8 @@ function blank() {
     approved: false,
     side: [],
     active: null,
+    at: null,
+    thawed: 0,
   };
 }
 let S = blank(),
@@ -153,13 +155,12 @@ function topBar() {
   let nav =
     screen === 'home'
       ? '<span></span>'
-      : screen === 'map' ||
-          screen === 'rush' ||
+      : screen === 'rush' ||
           screen === 'play' ||
           screen === 'explore' ||
           screen === 'reward' ||
           screen === 'writing'
-        ? `<div class="player">${ib(screen === 'map' ? 'home' : 'map', screen === 'map' ? 'home' : 'map', screen === 'map' ? 'Title screen' : 'World map')}${art(12 + S.hero)}<div><b>${esc(S.name)}</b><small>Rank ${rank()} · ${xp()} XP</small></div></div><div class="items">${art(3)} ${crystals()} / 5 ${ib('pack', 'pack', 'My collection')}${ib('book', 'book', 'Adventure book')}</div>`
+        ? `<div class="player">${ib('map', screen === 'explore' ? 'map' : 'back', screen === 'explore' ? 'Town map' : 'Back to town')}${art(12 + S.hero)}<div><b>${esc(S.name)}</b><small>Rank ${rank()} · ${xp()} XP</small></div></div><div class="items">${art(3)} ${crystals()} / 5 ${ib('pack', 'pack', 'My collection')}${ib('book', 'book', 'Adventure book')}</div>`
         : ib('home', 'back', 'Title screen');
   $('bar').innerHTML = nav + `<div class="tools">${audio}${full}</div>`;
 }
@@ -175,6 +176,7 @@ function view(next, markup, focus = true) {
   }
 }
 function pop(title, body) {
+  modal.className = '';
   document.body.append($('notice'));
   modal.innerHTML = `<div class="modalTop"><h2 id="modalTitle">${title}</h2>${ib('close', 'close', 'Close')}</div>${body}`;
   if (!modal.open) modal.showModal();
@@ -195,7 +197,7 @@ function help() {
     'How to play',
     `<p>The Shadow King has taken five crystals and frozen the village. You and Leo must bring the light back!</p>
  <h3>1. Choose a hero and an egg</h3><p>Your egg hatches after Snow Village. Recover four crystals to see your companion evolve.</p>
- <h3>2. Explore a place</h3><p>Tap the ground to walk, or use the arrow keys or WASD. Tap a character to walk over or press E nearby. Start at the gold !, collect both matching scrolls and win two little battles. Return to your friend to unlock the boss portal.</p><p> Tap words, put tiles in order and uncover clues. Try again whenever you like. A hint never costs you XP. Tap the star on the map for a Word rush jumping game.</p>
+ <h3>2. Explore a place</h3><p>Walk around town with the arrow keys or WASD, or tap where you want to go. Tap a person or a door to walk over, or press E nearby. Start at the gold !, collect both matching scrolls and win two little battles. Return to your friend to unlock the boss portal. Every crystal melts a frozen road.</p><p> Tap words, put tiles in order and uncover clues. Try again whenever you like. A hint never costs you XP. Open the map to see the whole town and hop between places. Race Rosa by the fountain for a Word rush jumping game.</p>
  <h3>3. Battle</h3><p>Answer correctly to choose a skill. Get the monster to 0 HP to win! Fireball hits hardest. Ice shield stops the next counterattack. Life leaf heals you. The first miss on a question costs 16 HP. You can always try again or revive for free.</p><h3>4. Tell your own tale</h3><p>Defeat the Shadow King. Write your ending in the adventure book and read it to a grown-up.</p>
  <p>Progress saves on this browser. Use a nickname. Avoid private details. Use Tab and Enter or tap to play.</p>
  ${btn('close', 'Got it', 'primary')}`,
@@ -216,48 +218,9 @@ function setup(step = 0) {
     if (e.key === 'Enter') action(egg ? 'begin' : 'next');
   };
 }
+// The town is the hub. Old saves and other screens return here through map().
 function map() {
-  const next = crystals(),
-    win = S.done.includes(5) && !S.active;
-  const hint = win
-    ? 'The village is safe!'
-    : S.active
-      ? 'Continue your quest'
-      : next
-        ? 'Next stop'
-        : 'Begin here';
-  view(
-    'map',
-    `<div class="mapwrap"><div class="world">${quests
-      .map(([name, topic, story, x, y], i) => {
-        const cleared = S.done.includes(i),
-          locked = i > next;
-        return btn(
-          'quest' + i,
-          `<b>${cleared ? icon('check') : locked ? icon('lock') : i + 1}</b><span>${name}</span>`,
-          'pin ' + (cleared ? 'cleared' : locked ? 'locked' : 'current'),
-          `style="--x:${x}%;--y:${y}%" aria-label="${name} ${locked ? 'locked' : cleared ? 'replay' : 'play'}"`,
-        );
-      })
-      .join('')}</div></div>
- <div class="mapFoot">${art(pet(), 'bob')}<div><small>${hint}</small><strong>${win ? 'Your adventure book' : quests[S.active?.stage ?? next][0]}</strong></div>
- ${btn(win ? 'book' : S.active ? 'resume' : 'quest' + next, (win ? 'Open book' : S.active ? 'Resume' : 'Play') + icon('right'), 'primary')}
- ${btn('rush', icon('star') + '<span>Word rush</span>', 'quick', 'aria-label="Word rush arcade"')}
- ${btn('parent', icon('chart'), 'ib', 'aria-label="Parent report" title="Parent report"')}</div><p class="swipe">Swipe the map to explore. Try the star for Word rush!</p>`,
-  );
-  const wrap = game.querySelector('.mapwrap');
-  const centreMap = () => {
-    wrap.scrollLeft =
-      (quests[S.active?.stage ?? next][3] / 100) * wrap.scrollWidth - wrap.clientWidth / 2;
-  };
-  centreMap();
-  if (window.ResizeObserver) {
-    const observer = new ResizeObserver(() => {
-      if (!wrap.isConnected) observer.disconnect();
-      else centreMap();
-    });
-    observer.observe(wrap);
-  }
+  explore();
 }
 function intro(i) {
   if (i > crystals()) return toast('Find the crystal at ' + quests[crystals()][0] + ' first.');
@@ -265,9 +228,9 @@ function intro(i) {
   let [name, topic, story] = quests[i];
   pop(
     name,
-    `<div class="intro">${art(rivals[i], 'bob')}<h3>${topic}</h3><p>${story}</p><p class="micro">Find ${missions[i][0]} under the gold ! and take a quest. Collect two scrolls and beat two monsters to unlock the boss.</p>
+    `<div class="intro">${pixelPic('boss', rivals[i])}<h3>${topic}</h3><p>${story}</p><p class="micro">${missions[i][0]} has a job for you. Collect two scrolls and beat two monsters to unlock the boss.</p>
  ${S.active ? '<p>Starting here will replace your current round. Your crystals and learning record stay safe.</p>' : ''}
- ${btn('start' + i, S.done.includes(i) ? 'Play again' : 'Explore', 'primary')}</div>`,
+ ${btn('start' + i, S.done.includes(i) ? 'Play again' : 'Help ' + missions[i][0], 'primary')}</div>`,
   );
 }
 function start(stage) {
@@ -329,6 +292,7 @@ function play(keep = false) {
       'play',
       `<section class="pane quest success">${head}${arena()}${ok ? skillPanel() : restPanel()}</section>`,
     );
+    setScene();
     return;
   }
   let choices = `<div class="tiles ${q.type} ${q.options.some((o) => o.length > 27) ? 'long' : ''} ${q.skill === 'Spelling' ? 'letters' : ''}">${options}</div>`;
@@ -340,10 +304,11 @@ function play(keep = false) {
  ${build ? `<div class="assembly"><b>${esc(phrase) || 'Tap the tiles in order'}</b>${btn('undo', 'Undo', '', picked.length ? '' : 'disabled')}</div>` : ''}
  ${choices}
  <div class="reaction ${wrong ? 'retry' : ''}" role="status">${esc(feedback || (wrongCount ? q.hint : one ? 'Choose one answer.' : build ? 'Build your answer, then check it.' : 'Select ' + q.answer.length + (reading ? ' line' : ' word') + (q.answer.length > 1 ? 's.' : '.')))}</div>
- <div class="actions">${btn('hint', art(pet()) + 'Hint', 'hint') + (one ? '' : btn('check', 'Check answer', 'primary', picked.length ? '' : 'disabled'))}</div>
+ <div class="actions">${btn('hint', palIcon() + 'Hint', 'hint') + (one ? '' : btn('check', 'Check answer', 'primary', picked.length ? '' : 'disabled'))}</div>
  </section>`,
     !keep,
   );
+  setScene();
   if (keep && wrong) game.querySelector('.reaction').scrollIntoView({ block: 'nearest' });
 }
 function check() {
@@ -417,7 +382,7 @@ function forward() {
     `<section class="pane reward"><div class="tag">${i < 5 ? 'CRYSTALS · ' + crystals() + ' / 5' : 'SHADOW KING DEFEATED'}</div>
  <h2>${title}</h2><div class="reveal">${art(pet())}</div><h3>${esc(S.nick)} the ${pictures[pet()]}</h3>
  <p>${first ? 'Rank ' + rank() + ' · +25 XP' : 'Your practice is saved.'} ${i === 5 ? 'Tell the story of your adventure.' : 'Your companion can help you with hints.'}</p>
- <div class="actions">${btn('pack', 'Collection')}${btn(i === 5 ? 'story' : 'map', i === 5 ? 'Write my ending' : 'World map', 'primary')}</div></section>`,
+ <div class="actions">${btn('pack', 'Collection')}${btn(i === 5 ? 'story' : 'map', i === 5 ? 'Write my ending' : 'Back to town', 'primary')}</div></section>`,
   );
 }
 function pack() {
@@ -463,7 +428,7 @@ function book() {
   const words = Object.keys(S.answers).filter((i) => S.answers[i].solved);
   pop(
     'Adventure book',
-    `<h3>Campfire activities</h3><p>Try these off the map with a grown-up. Each earns 15 XP once.</p>
+    `<h3>Campfire activities</h3><p>Try these away from the screen with a grown-up. Each earns 15 XP once.</p>
  <div class="stack">${activities.map(([t], i) => btn('activity' + i, t + (S.side.includes(i) ? icon('check') : icon('right')))).join('')}
  ${btn('story', 'My three-paragraph story ' + icon('book'), 'primary')}</div>
  <h3>My word book · ${words.length}</h3>${words.length ? words.map((i) => `<details><summary>${all[i].skill} · ${esc(all[i].prompt.split('\n')[0])}</summary>${reviewNote(all[i])}</details>`).join('') : '<p>Solve a challenge to collect your first word note.</p>'}`,
@@ -590,7 +555,8 @@ function action(id) {
       'Start over?',
       `<p>This clears the hero, progress and writing saved in this browser. This cannot be undone.</p><div class="actions">${btn('close', 'Keep playing')}${btn('erase', 'Clear my save', 'danger')}</div>`,
     );
-  if (id.startsWith('quest')) return intro(+id.slice(5));
+  if (id === 'map' && screen === 'explore') return townMap();
+  if (id.startsWith('quest')) return travel(+id.slice(5));
   if (id.startsWith('activity')) return activity(+id.slice(8));
   if (id.startsWith('mark')) {
     const i = +id.slice(4);
@@ -627,7 +593,7 @@ function action(id) {
     S = draft;
     save();
     map();
-    return intro(0);
+    return toast('Walk with the arrow keys or tap the ground. Find Leo!');
   }
   if (id.startsWith('hero')) {
     draft.hero = +id.slice(4);

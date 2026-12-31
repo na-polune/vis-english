@@ -112,75 +112,6 @@ const smallNames = [
   'Night Knight',
   'Stone Golem',
 ];
-const sites = [
-  // Guide, portal, chest, two patrols, four loose scrolls. Positions mark feet.
-  [
-    [191, 222],
-    [869, 264],
-    [530, 433],
-    [398, 228],
-    [685, 378],
-    [105, 392],
-    [343, 416],
-    [602, 187],
-    [792, 178],
-  ],
-  [
-    [166, 356],
-    [883, 203],
-    [663, 428],
-    [352, 224],
-    [623, 305],
-    [159, 174],
-    [396, 429],
-    [556, 154],
-    [866, 380],
-  ],
-  [
-    [203, 195],
-    [850, 355],
-    [98, 387],
-    [411, 350],
-    [683, 178],
-    [338, 175],
-    [534, 238],
-    [620, 429],
-    [838, 164],
-  ],
-  [
-    [161, 212],
-    [861, 218],
-    [462, 153],
-    [374, 322],
-    [699, 301],
-    [113, 405],
-    [529, 411],
-    [639, 168],
-    [876, 413],
-  ],
-  [
-    [202, 369],
-    [887, 299],
-    [519, 441],
-    [372, 190],
-    [670, 354],
-    [153, 178],
-    [362, 414],
-    [582, 195],
-    [779, 149],
-  ],
-  [
-    [187, 238],
-    [841, 264],
-    [488, 380],
-    [347, 366],
-    [670, 246],
-    [149, 422],
-    [387, 194],
-    [635, 425],
-    [858, 425],
-  ],
-];
 function beginTrail(stage, ids) {
   // Reserve the five review prompts for the Shadow King.
   if (stage === 5)
@@ -189,9 +120,6 @@ function beginTrail(stage, ids) {
   const choices = missions[stage][4].map((_, k) => k).filter((k) => k !== past[stage]);
   past[stage] = mix(choices)[0] ?? 0;
   const t = {
-    x: 97,
-    y: 302,
-    side: 1,
     accepted: false,
     returned: false,
     found: [],
@@ -204,6 +132,7 @@ function beginTrail(stage, ids) {
   S.runs++;
   save();
   explore();
+  speak();
 }
 const trail = () => run.trail;
 const guideName = () => missions[run.stage][0];
@@ -263,7 +192,7 @@ function visit(key) {
     if (!t.returned) return toast('Portal locked. ' + missionHint() + '.');
     return pop(
       'Boss battle',
-      `<div class="intro">${art(rivals[run.stage], 'bob')}<h3>${pictures[rivals[run.stage]]}</h3><p>${run.stage === 5 ? 100 : 80} HP · ${quests[run.stage][1]}</p><div class="actions">${btn('close', 'Stay here')}${btn('fight2', 'Face the boss', 'primary')}</div></div>`,
+      `<div class="intro">${pixelPic('boss', rivals[run.stage])}<h3>${pictures[rivals[run.stage]]}</h3><p>${run.stage === 5 ? 100 : 80} HP · ${quests[run.stage][1]}</p><div class="actions">${btn('close', 'Stay here')}${btn('fight2', 'Face the boss', 'primary')}</div></div>`,
     );
   }
   if (!t.accepted) return toast('Talk to ' + guideName() + ' first. Look for the gold !');
@@ -272,7 +201,7 @@ function visit(key) {
     const id = mobID(i);
     return pop(
       'Monster encounter',
-      `<div class="intro">${trailPic(id)}<h3>${smallNames[id]} · 32 HP</h3><p>Two good spells will win this fight!</p><div class="actions">${btn('close', 'Walk away')}${btn('fight' + i, 'Fight', 'primary')}</div></div>`,
+      `<div class="intro">${pixelPic('foe', id)}<h3>${smallNames[id]} · 32 HP</h3><p>Two good spells will win this fight!</p><div class="actions">${btn('close', 'Walk away')}${btn('fight' + i, 'Fight', 'primary')}</div></div>`,
     );
   }
   if (key.startsWith('word') && !t.found.includes(i)) {
