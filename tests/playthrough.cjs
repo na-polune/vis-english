@@ -46,10 +46,14 @@ const { pathToFileURL } = require('node:url');
     await click('next');
     await click('egg2');
     await click('begin');
-    await click('close');
+    await p.waitForSelector('#terrain');
     await snap('world');
+    await click('map');
+    await snap('map');
     await click('quest3');
-    assert.equal(await p.locator('dialog').isVisible(), false);
+    // A frozen road keeps later places closed.
+    assert(await p.locator('dialog').isVisible());
+    await p.waitForFunction(() => document.getElementById('notice').textContent.includes('frozen'));
     await click('rush');
     await snap('arcade');
     for (let n = 0; n < 8; n++) {
@@ -62,17 +66,53 @@ const { pathToFileURL } = require('node:url');
       await p.waitForFunction((n) => wave.count > n, n);
     }
     await click('map');
-    const walk = (key) => p.locator('[data-place="' + key + '"]').click();
+    // Walk like a player: tap the ground along the way until the target comes into view, then tap it.
+    const walk = async (key) => {
+      const button = p.locator('[data-place="' + key + '"]');
+      for (let n = 0; n < 30; n++) {
+        const step = await p.evaluate((key) => {
+          const land = document.getElementById('terrain'),
+            r = land.getBoundingClientRect(),
+            zoom = r.width / land.width;
+          const cam = (v, size, max) => Math.max(0, Math.min(max * 16 - size, v - size / 2));
+          const cx = cam(S.at[0] * 16, land.width, town.W),
+            cy = cam(S.at[1] * 16 - 12, land.height, town.H);
+          const el = document.querySelector('[data-place="' + key + '"]'),
+            b = el.getBoundingClientRect();
+          const mid = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2);
+          if (!el.hidden && mid?.closest('button') === el) return 'here';
+          const i = +key.at(-1),
+            stage = run?.stage ?? i;
+          const slot = key.startsWith('guide') ? 0 : key === 'gate' ? 1 : key === 'treasure' ? 2 : key.startsWith('mob') ? 3 + i : 5 + i;
+          const { path } = town.route(S.at, town.sites[key.startsWith('guide') ? i : stage][slot], crystals());
+          for (let k = Math.min(path.length - 1, 7); k >= 0; k--) {
+            const x = r.x + (path[k][0] * 16 - cx) * zoom,
+              y = r.y + (path[k][1] * 16 - cy) * zoom;
+            if (document.elementFromPoint(x, y) === land) return [x, y];
+          }
+          return null;
+        }, key);
+        if (step === 'here') return button.click({ force: true });
+        assert(step, 'no way to ' + key);
+        await p.mouse.click(...step);
+        await p.waitForTimeout(260);
+      }
+      assert.fail('never reached ' + key);
+    };
     let missed;
     for (let i = 0; i < 6; i++) {
       console.log('Playing area', i);
-      await click('quest' + i);
+      if (i % 2) {
+        // Travel by map for some places and on foot for the rest.
+        await click('map');
+        await click('quest' + i);
+      }
+      await walk('guide' + i);
       await click('start' + i);
-
-      await walk('friend');
       await click('accept');
       await snap('area' + i);
       const order = await p.evaluate(() => trail().order);
+      assert(await p.evaluate(() => Math.hypot(S.at[0] - guideSpot(run.stage)[0], S.at[1] - guideSpot(run.stage)[1]) < 4));
       if (!i) {
         await walk('word' + order.indexOf(2));
         await p.waitForSelector('dialog[open]');
@@ -101,10 +141,10 @@ const { pathToFileURL } = require('node:url');
           assert.equal(await p.evaluate(() => run.max), 32);
         }
         if (j === 4) {
-          assert(await p.locator('.portal.sealed').isVisible());
-          await walk('friend');
+          assert.equal(await p.locator('.sealed').count(), 1);
+          await walk('guide' + i);
           await click('deliver');
-          assert(await p.locator('.portal.unlocked').isVisible());
+          assert.equal(await p.locator('.unlocked').count(), 1);
           await walk('gate');
           await click('fight2');
           assert.equal(await p.evaluate(() => run.max), i === 5 ? 100 : 80);
@@ -173,6 +213,7 @@ const { pathToFileURL } = require('node:url');
     await click('mark3');
     await click('close');
     await click('map');
+    await click('map');
     await click('parent');
     await snap('report');
     await click('close');
@@ -191,6 +232,7 @@ const { pathToFileURL } = require('node:url');
     const output = await require('node:fs/promises').readFile(await download.path(), 'utf8');
     assert.match(output, /A sentence 2 <test>\./);
     assert.match(output, /Cake\nAnd\nKites\nEverywhere/);
+    await click('map');
     await click('map');
     await click('parent');
     await click('reset');

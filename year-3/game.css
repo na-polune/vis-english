@@ -43,9 +43,6 @@ body[data-scene='home']:before {
     linear-gradient(90deg, #060f2f38, transparent 58%),
     url(assets/scene.webp) 58% center/cover;
 }
-body[data-scene='map']:before {
-  background: radial-gradient(ellipse, #16396c, #050e28);
-}
 #snow {
   overflow: hidden;
   z-index: -1;
@@ -83,8 +80,7 @@ button,
 .pin,
 footer,
 .player,
-.items,
-.mapFoot strong {
+.items {
   font-family: Jersey, Impact, sans-serif;
   font-weight: 400;
   line-height: 1;
@@ -196,7 +192,6 @@ button svg {
 .player,
 .items,
 .tools,
-.mapFoot,
 .actions,
 .questTop,
 .modalTop {
@@ -231,8 +226,7 @@ button svg {
   text-overflow: ellipsis;
   max-width: 24vw;
 }
-.player small,
-.mapFoot small {
+.player small {
   display: block;
   font-size: 14px;
 }
@@ -387,8 +381,7 @@ footer .plain {
   min-height: 42px;
 }
 .pane,
-dialog,
-.mapFoot {
+dialog {
   background: linear-gradient(150deg, #142e57f7, var(--panel) 66%);
   border-radius: 17px;
   border: 2px solid #7a9bc8;
@@ -426,8 +419,7 @@ dialog,
   width: 28%;
   font-size: 30px;
 }
-.choices strong,
-.mapFoot strong {
+.choices strong {
   font-weight: 400;
 }
 .choices img {
@@ -512,26 +504,6 @@ dialog h3 {
 .intro .primary {
   margin: 10px 0;
 }
-[data-scene='map'] #game {
-  display: flex;
-  padding: 0;
-  justify-content: center;
-  flex-direction: column;
-  min-height: calc(100svh - 82px);
-}
-.mapwrap {
-  width: 100%;
-  overflow: auto;
-}
-.world {
-  position: relative;
-  width: 100%;
-  max-width: calc((100svh - 82px) * 2.04);
-  aspect-ratio: 1.94;
-  min-width: 700px;
-  background: url(assets/map.webp) center 38%/100% auto;
-  margin: auto;
-}
 .pin {
   position: absolute;
   left: var(--x);
@@ -584,24 +556,6 @@ dialog h3 {
 }
 .cleared b {
   background: #117a71;
-}
-.mapFoot {
-  padding: 12px 24px;
-  border-radius: 12px;
-  justify-content: center;
-  width: min(670px, 94vw);
-  margin: -76px 0 14px;
-  position: relative;
-  animation: none;
-}
-.mapFoot strong {
-  font-size: 30px;
-}
-.mapFoot img {
-  height: 62px;
-}
-.mapFoot .primary {
-  margin-left: auto;
 }
 .quest {
   padding: 26px clamp(20px, 3vw, 40px);
@@ -893,33 +847,6 @@ th {
     height: 20px;
     width: 20px;
   }
-  .mapFoot {
-    margin: 12px auto;
-    gap: 9px;
-    padding: 13px;
-  }
-  .mapFoot img {
-    height: 42px;
-    width: 42px;
-  }
-  .mapFoot strong {
-    font-size: 23px;
-  }
-  .mapFoot .primary {
-    font-size: 23px;
-    padding: 9px 12px;
-    min-height: 44px;
-  }
-  .mapFoot .primary svg {
-    display: none;
-  }
-  .world {
-    aspect-ratio: 1.8;
-  }
-  [data-scene='map'] #game {
-    justify-content: flex-start;
-    min-height: 0;
-  }
   .questTop {
     flex-wrap: wrap;
   }
@@ -1035,33 +962,12 @@ th {
   footer .plain {
     font-size: 20px;
   }
-  .mapFoot {
-    margin: 6px auto;
-  }
-  .world {
-    min-width: 690px;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   * {
     animation: none !important;
     transition: none !important;
   }
-}
-
-.swipe {
-  display: none;
-}
-.quick {
-  color: var(--gold);
-  font-size: 24px;
-  padding: 7px 12px;
-}
-.quick svg {
-  width: 19px;
-}
-.mapFoot {
-  width: min(770px, 96vw);
 }
 .battle {
   background-position: 50% 76%;
@@ -1119,33 +1025,6 @@ th {
   }
 }
 @media (max-width: 760px) {
-  .quick {
-    padding: 8px;
-    min-height: 40px;
-  }
-  .quick span {
-    display: none;
-  }
-  .mapFoot {
-    gap: 7px;
-  }
-  .mapFoot .primary {
-    padding: 9px;
-  }
-  .swipe {
-    display: block;
-    font-size: 15px;
-    text-align: center;
-  }
-  .mapFoot img {
-    width: 35px;
-  }
-  .mapFoot strong {
-    font-size: 22px;
-  }
-  .mapFoot small {
-    font-size: 12px;
-  }
   .trackBtn span {
     padding: 6px 4px;
     font-size: clamp(12px, 3.7vw, 20px);
@@ -1179,9 +1058,6 @@ th {
   }
 }
 @media (max-width: 420px) {
-  .mapFoot img {
-    display: none;
-  }
   .items img {
     width: 18px;
   }
@@ -1197,9 +1073,6 @@ th {
 @media (max-height: 700px) and (min-width: 761px) {
   .battle {
     height: 80px;
-  }
-  .world {
-    min-width: 760px;
   }
   .quest {
     padding: 20px 25px;

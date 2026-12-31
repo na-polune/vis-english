@@ -16,42 +16,97 @@ const { pathToFileURL } = require('node:url');
       S.nick = 'Ice';
       start(0);
     });
-    await p.keyboard.press('e');
     await p.tap('[data-do=accept]');
+    const at = () => p.evaluate(() => S.at.slice(0, 2));
+    const place = (x, y) =>
+      p.evaluate(([x, y]) => {
+        S.at = [x, y, 0];
+        explore();
+      }, [x, y]);
+    await place(21.5, 60.6);
     await p.keyboard.down('ArrowRight');
-    await p.waitForFunction(() => trail().x > 255);
+    await p.waitForFunction(() => S.at[0] > 23.5);
     await p.keyboard.up('ArrowRight');
-    await p.keyboard.down('w');
-    await p.waitForFunction(() => trail().y < 235);
-    await p.keyboard.up('w');
-    const x = await p.evaluate(() => trail().x);
+    await p.keyboard.down('a');
+    await p.waitForFunction(() => S.at[0] < 21);
+    await p.keyboard.up('a');
+    const [x] = await at();
     await p.tap('[data-dir=ArrowRight]');
     await p.waitForTimeout(160);
-    assert((await p.evaluate(() => trail().x)) > x);
-    const button = p.locator('[data-dir=ArrowRight]');
-    const box = await button.boundingBox();
+    assert((await at())[0] > x);
+    const box = await p.locator('[data-dir=ArrowLeft]').boundingBox();
     await p.mouse.move(box.x + 12, box.y + 12);
     await p.mouse.down();
-    await p.waitForFunction(() => trail().x > 780);
+    await p.waitForFunction(() => S.at[0] < 20);
     await p.mouse.up();
-    assert(await p.evaluate(() => document.getElementById('horizon').scrollLeft > 200));
+
+    // Walls stop the player, who can still slide along them.
+    await place(10, 50.6);
+    await p.keyboard.down('w');
+    await p.waitForTimeout(500);
+    assert((await at())[1] > 50);
+    await p.keyboard.down('d');
+    await p.waitForFunction(() => S.at[0] > 12);
+    await p.keyboard.up('d');
+    await p.keyboard.up('w');
+    assert((await at())[1] > 50);
+    // So does a frozen road.
+    await place(21.5, 38.5);
+    await p.keyboard.down('w');
+    await p.waitForTimeout(600);
+    await p.keyboard.up('w');
+    assert((await at())[1] > 37);
+    await p.keyboard.press('e');
+    await p.waitForFunction(() => document.getElementById('notice').textContent.includes('Solid ice'));
+
+    // Townsfolk talk, doors answer.
+    await place(21, 68);
+    await p.tap('[data-place=tom]');
+    await p.waitForSelector('#speech:not([hidden])');
+    assert.match(await p.locator('#speech').textContent(), /^Tom./);
+    await place(35, 61.5);
     await p.tap('[data-place=gate]');
     await p.waitForFunction(() => document.getElementById('notice').textContent.includes('locked'));
     assert.equal(await p.evaluate(() => trail().encounter), null);
     await p.waitForTimeout(140);
-    const location = await p.evaluate(() => [trail().x, trail().y]);
+    const location = await at();
     await p.reload();
     await p.tap('[data-do=resume]');
-    assert.deepEqual(await p.evaluate(() => [trail().x, trail().y]), location);
-    await p.tap('[data-do=map]');
+    assert.deepEqual(await at(), location);
+    // Older saves have no place in town. They continue beside their guide.
+    await p.evaluate(() => {
+      delete S.at;
+      delete S.thawed;
+      Object.assign(S.active.trail, { x: 97, y: 302, side: 1 });
+      save();
+    });
+    await p.evaluate(() => (leaveTrail(), localStorage.setItem(key, JSON.stringify({ ...S, at: undefined }))));
+    await p.reload();
     await p.tap('[data-do=resume]');
-    assert(await p.evaluate(() => trail().accepted));
+    assert(await p.evaluate(() => trail().accepted && Math.hypot(S.at[0] - 24.5, S.at[1] - 59) < 2));
+
+    // Every place can be reached, and only once its crystal is home.
+    const faults = await p.evaluate(() => {
+      const bad = [];
+      for (let stage = 0; stage < 6; stage++) {
+        town.sites[stage].forEach((to, i) => {
+          if (!town.route(town.spawn, to, stage).reached) bad.push('closed ' + stage + '/' + i);
+        });
+        if (stage && town.route(town.spawn, town.sites[stage][0], stage - 1).reached) bad.push('early ' + stage);
+      }
+      for (const s of town.spots)
+        if (!town.route(town.spawn, [s.x, s.y], 5).reached) bad.push(s.key);
+      return bad;
+    });
+    assert.deepEqual(faults, []);
     await p.emulateMedia({ reducedMotion: 'reduce' });
     const bad = await p.evaluate(() => {
       const fails = [];
       for (let stage = 0; stage < 6; stage++) {
         for (let skill = 0; skill < 3; skill++) {
+          modal.close();
           start(stage);
+          modal.close();
           const verifyGate = () => {
             questAction('fight2');
             if (screen !== 'explore' || trail().encounter !== null) fails.push('early boss');
@@ -91,7 +146,7 @@ const { pathToFileURL } = require('node:url');
     });
     assert.deepEqual(bad, []);
     assert.deepEqual(errors, []);
-    console.log('Movement, camera, resume, locked portals and 18 full quest routes passed.');
+    console.log('Movement, walls, frozen roads, townsfolk, resume, locked portals and 18 full quest routes passed.');
   } finally {
     await browser.close();
   }

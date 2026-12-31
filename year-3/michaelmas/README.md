@@ -17,7 +17,7 @@ Try one place per sitting. Finish by asking one question from the last column. A
 
 ## On the ground
 
-1. **Meet the guide.** Tap the person under the gold exclamation mark. With the keyboard, walk using the arrow keys or WASD and press E nearby. On a phone, tap the ground or hold a direction button.
+1. **Meet the guide.** Follow the gold arrow, or open the town map to go straight to an open district. Tap the person under the gold exclamation mark. With the keyboard, walk using the arrow keys or WASD and press E nearby. On a phone, tap the ground or hold a direction button.
 2. **Follow the clue.** Read the task together. Choose two of the four scrolls. Ask “How do you know that one fits?” A wrong scroll gives a hint without taking away HP. Tap the objective to read the clue again.
 3. **Explore in any order.** Fight two roaming monsters and find both scrolls. An optional treasure chest restores HP and awards 15 XP the first time you open it in each area.
 4. **Report back.** Return to the guide to recover full HP and open the portal. Walk to the portal for the boss battle. The quest and current position save between visits.
@@ -40,7 +40,7 @@ The game draws from 126 written exercises. Each ordinary location has 24 regular
 
 ## When it is time for a change
 
-- **Star on the map** opens Word rush. Tap a word or use the arrow keys and Space to jump. There are eight rounds and no timer. This game earns a badge and is left out of the skills report.
+- **Rosa**, by the fountain, starts Word rush. The town map has a button for it too. Tap a word or use the arrow keys and Space to jump. There are eight rounds and no timer. This game earns a badge and is left out of the skills report.
 - **Adventure book** has four campfire activities. Recommend a book with a reason, act out a feeling, practise handwriting on paper or compose a four-line CAKE acrostic. The first three are self-reported. The poem checker looks at the initial letters. Read it together to talk about the language.
 - **My word book** in the same menu collects explanations from completed questions. Ask the child to explain a single example in their own words.
 
@@ -56,7 +56,7 @@ Let the child write their own version. Choose **Read together** and listen to it
 
 ## Reading the parent report
 
-Open **Parent report** on the title screen or the chart icon on the map. **First try** counts independent correct answers on each visit to a question. **Hints** counts visits when a hint was used before the first attempt. A retry within the same visit does not add a new attempt to the total. Replaying a place or meeting the same question in the castle does.
+Open **Parent report** on the title screen or from the town map. **First try** counts independent correct answers on each visit to a question. **Hints** counts visits when a hint was used before the first attempt. A retry within the same visit does not add a new attempt to the total. Replaying a place or meeting the same question in the castle does.
 
 Open one entry in **Practise next** and ask for a fresh example. An independent correct first answer on a later visit clears the entry. Hints do not cost XP. The report is a guide to the next conversation, and writing is judged by the adult reading with the child.
 

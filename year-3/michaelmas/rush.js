@@ -80,7 +80,7 @@ function jump(i) {
       save();
       view(
         'reward',
-        `<section class="pane reward"><div class="tag">8 / 8</div><h2>Word runner!</h2><div class="reveal">${art(15)}</div><p>All eight words caught. Your badge is in your collection.</p><div class="actions">${btn('rush', 'Play again')}${btn('map', 'World map', 'primary')}</div></section>`,
+        `<section class="pane reward"><div class="tag">8 / 8</div><h2>Word runner!</h2><div class="reveal">${art(15)}</div><p>All eight words caught. Your badge is in your collection.</p><div class="actions">${btn('rush', 'Play again')}${btn('map', 'Back to town', 'primary')}</div></section>`,
       );
     }, 1100);
   }, 540);

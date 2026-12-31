@@ -6,15 +6,15 @@ A collection of English revision games organised by school year and term.
 
 Open `year-3/index.html` in a modern browser. The root `index.html` also launches the game. Keep the folder together so the map, characters, music and typeface can load. No installation, account, server or internet connection is needed to play.
 
-Choose a nickname, hero and egg. Meet a guide in each of six walkable areas. Collect two matching word scrolls and beat two roaming monsters in either order. Return to your guide to unlock the boss portal. Recover five crystals and challenge the Shadow King. The star opens Word rush. The book holds practical activities, explanations and a writing space.
+Choose a nickname, hero and egg, then explore one continuous town with six districts. Each crystal melts the next frozen road. Meet a guide in each district. Collect two matching word scrolls and beat two roaming monsters in either order. Return to your guide to unlock the boss portal. Recover five crystals and challenge the Shadow King. Race Rosa by the fountain to play Word rush. The book holds practical activities, explanations and a writing space.
 
 [Michaelmas revision guide for families](year-3/michaelmas/README.md)
 
 ## Moving around
 
-Tap the ground to walk, or tap a character, chest, scroll or portal to walk over and interact. On a keyboard, move with WASD or the arrow keys and press E nearby. Phones also have on-screen arrows and an action button. The objective above the play area offers directions and a clue.
+Tap the ground to walk, or tap a person, door, chest, scroll or portal to walk over and interact. On a keyboard, move with WASD or the arrow keys, press E nearby and M for the map. Phones also have on-screen arrows and an action button. The panel at the top left walks you to the next goal or shows the clue, and a gold arrow points to goals out of sight. The town map can take you straight to any open district.
 
-Position, quest progress, chest rewards and battles save locally. A fight saved before the exploration update will finish under its original rules. Start or replay a location to enter a new exploration quest.
+Position, quest progress, chest rewards and battles save locally. A fight saved before the exploration update will finish under its original rules. Saves from before the town was added continue beside the current guide.
 
 ## How the repository is organised
 
@@ -22,13 +22,15 @@ Position, quest progress, chest rewards and battles save locally. A fight saved 
 | --- | --- |
 | `year-3/index.html` | Game entry point |
 | `year-3/game.js` and `game.css` | Screens, interactions, scoring, saves and layout |
-| `year-3/explore.js` and `explore.css` | Movement, following camera, patrols, scenery and controls |
-| `year-3/michaelmas/missions.js` | Quest dialogue, 12 word clues, layouts and boss requirements |
+| `year-3/town-map.js` | Town layout in tiles: districts, roads, buildings, quest positions, townsfolk and route finding |
+| `year-3/town-art.js` | Ground, buildings, trees, people, battle backdrops and spell icons, all drawn in code as pixel art |
+| `year-3/explore.js` and `explore.css` | Movement, collision, following camera, light, townsfolk, town map and controls |
+| `year-3/michaelmas/missions.js` | Quest dialogue, 12 word clues and boss requirements |
 | `year-3/battle.js` and `battle.css` | HP, skills, counterattacks, animation and recovery |
 | `year-3/michaelmas/quests.js` and `library.js` | Locations, 126 exercises, three passages, explanations and topic-based selection |
 | `year-3/michaelmas/rush.js` | Optional word-class jumping game |
 | `year-3/assets/` | Local illustrations, sprites, music, Jersey 10 typeface and its SIL Open Font Licence |
-| `tests/explore.cjs` | Movement, quest rules, portal locks and all six locations |
+| `tests/explore.cjs` | Movement, walls, frozen roads, quest rules, portal locks and all six locations |
 | `tests/playthrough.cjs` | Automated browser playthrough |
 | `tests/battle.cjs` | All exercises, three skill paths, animations, HP, recovery and old save compatibility |
 
