@@ -145,7 +145,7 @@ const trailPic = (n, alt = '') =>
 function missionHint() {
   const t = trail();
   if (!t.accepted) return 'Talk to ' + guideName() + ' to start';
-  if (t.returned) return 'Enter the portal to face ' + pictures[rivals[run.stage]];
+  if (t.returned) return 'Talk to ' + pictures[rivals[run.stage]];
   if (taskDone()) return 'Bring the words back to ' + guideName();
   if (t.found.length === 2) return 'Defeat the remaining monsters';
   return clue()[0];
@@ -157,7 +157,7 @@ function speak() {
     [goal, list, hint] = clue();
   const held = t.found.map((i) => list.split('|')[t.order[i]]).join(' · ');
   const lines = t.returned
-    ? 'The portal is open. You can do this!'
+    ? 'The boss has appeared! Follow the arrow and speak to ' + pictures[rivals[run.stage]] + '.'
     : completed
       ? 'You found both words and won both battles! I can open the portal and heal your team.'
       : intro;
@@ -169,8 +169,29 @@ function speak() {
  <div class="actions">${btn(t.returned ? 'close' : completed ? 'deliver' : 'accept', t.returned ? 'Let’s go!' : completed ? 'Open the portal' : t.accepted ? 'Keep exploring' : 'Accept quest', 'primary')}</div>`,
   );
 }
+const bossReach = 2.2;
+const bossLines = [
+  'You’ve lit Leo’s lantern! Can you find the right words to melt my snow?',
+  'I heard your footsteps in the forest. Which verbs will you use to sneak past me?',
+  'The cave echoes every word. Let me hear you spell them!',
+  'I know every secret in this library. Can you find the clues in my stories?',
+  'My recipe needs words you can taste, smell and hear. Will you help me mix them?',
+  'Five crystals! Let’s see if you remember what you learned on the way here.',
+];
+function besideBoss() {
+  const [x, y] = town.sites[run.stage][1];
+  return trail().returned && Math.hypot(S.at[0] - x, S.at[1] - y) <= bossReach;
+}
 function visit(key) {
   const t = trail();
+  if (key === 'boss' && besideBoss() && (t.encounter === null || t.encounter === 2)) {
+    const paused = t.encounter === 2;
+    pop(pictures[rivals[run.stage]],
+      `<div class="conversation bossTalk">${pixelPic('boss', rivals[run.stage])}
+       <div><h3>${quests[run.stage][1]}</h3><p>${paused ? 'Ready to finish our challenge? We can pick up where we left off.' : bossLines[run.stage]}</p></div></div>
+       <div class="actions">${btn('close', 'Not yet')}${btn('fight2', paused ? 'Continue battle' : 'Start battle', 'primary')}</div>`);
+    return;
+  }
   if (t.encounter !== null) return;
   save();
   if (key === 'friend') return speak();
@@ -188,20 +209,14 @@ function visit(key) {
       `<div class="intro">${art(15)}<h3>${bonus ? '+15 XP · ' : ''}Full health!</h3><p>A warm potion sparkles inside. Your HP is full.</p>${btn('close', 'Keep exploring', 'primary')}</div>`,
     );
   }
-  if (key === 'gate') {
-    if (!t.returned) return toast('Portal locked. ' + missionHint() + '.');
-    return pop(
-      'Boss battle',
-      `<div class="intro">${pixelPic('boss', rivals[run.stage])}<h3>${pictures[rivals[run.stage]]}</h3><p>${run.stage === 5 ? 100 : 80} HP · ${quests[run.stage][1]}</p><div class="actions">${btn('close', 'Stay here')}${btn('fight2', 'Face the boss', 'primary')}</div></div>`,
-    );
-  }
+  if (key === 'gate') return toast('Portal locked. ' + missionHint() + '.');
   if (!t.accepted) return toast('Talk to ' + guideName() + ' first. Look for the gold !');
   const i = Number(key.at(-1));
   if (key.startsWith('mob') && !t.won.includes(i)) {
     const id = mobID(i);
     return pop(
       'Monster encounter',
-      `<div class="intro">${pixelPic('foe', id)}<h3>${smallNames[id]} · 32 HP</h3><p>Two good spells will win this fight!</p><div class="actions">${btn('close', 'Walk away')}${btn('fight' + i, 'Fight', 'primary')}</div></div>`,
+      `<div class="intro">${pixelPic('foe', id)}<h3>${smallNames[id]} · 32 HP</h3><p>This monster hits back for 8 HP. Your Wordling can block part of the hit.</p><div class="actions">${btn('close', 'Walk away')}${btn('fight' + i, 'Fight', 'primary')}</div></div>`,
     );
   }
   if (key.startsWith('word') && !t.found.includes(i)) {
@@ -235,15 +250,30 @@ function questAction(id) {
     save();
     fx('win');
     explore();
-    return toast('Full HP! The portal is open.');
+    return toast('Full HP! Follow the arrow and talk to ' + pictures[rivals[run.stage]] + '.');
   }
   if (/^fight[012]$/.test(id)) {
     const i = Number(id[5]);
+    if (i === 2) {
+      if (!modal.open || !modal.querySelector('.bossTalk') || !besideBoss() || !taskDone()) return;
+      modal.close();
+      if (t.encounter === 2) {
+        delete t.paused;
+        save();
+        return resetPlay();
+      }
+    }
     if (!t.accepted || t.encounter !== null || (i === 2 ? !t.returned : t.won.includes(i))) return;
     t.encounter = i;
     run.max = run.enemy = i === 2 ? (run.stage === 5 ? 100 : 80) : 32;
     t.first = run.at;
     fresh();
+    if (i === 2 && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      game.querySelector('.playerSide').animate(
+        [{ translate: '-60px 0' }, { translate: '-28px -28px' }, { translate: '0 0' }],
+        { duration: 380, easing: 'ease-out' },
+      );
+    }
   }
 }
 function finishMinor() {

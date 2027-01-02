@@ -642,6 +642,8 @@ function extraQuestion() {
         : pools[run.stage];
   const available = pool.filter((id) => !run.ids.includes(id));
   const unseen = available.filter((id) => !(S.lastTurns?.[run.stage] || []).includes(id));
-  const possible = unseen.length ? unseen : available;
+  // A defensive turn can extend a battle beyond all the questions for one story.
+  const possible = unseen.length ? unseen : available.length ? available
+    : (run.stage === 3 ? [...run.ids.slice(0, 8), ...pool] : pool).filter((id) => id !== run.ids[run.at - 1]);
   return mix(possible).sort((a, b) => (S.answers[a]?.tries || 0) - (S.answers[b]?.tries || 0))[0];
 }

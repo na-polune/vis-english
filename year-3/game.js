@@ -116,6 +116,7 @@ const getQ = () => all[run.ids[run.at]],
 const crystals = () => S.done.filter((v) => v < 5).length;
 const xp = () =>
   Object.values(S.answers).filter((a) => a.solved).length * 10 +
+  friends().length * 10 +
   S.done.length * 25 +
   (S.chests?.length || 0) * 15 +
   S.side.length * 15 +
@@ -197,8 +198,11 @@ function help() {
     'How to play',
     `<p>The Shadow King has taken five crystals and frozen the village. You and Leo must bring the light back!</p>
  <h3>1. Choose a hero and an egg</h3><p>Your egg hatches after Snow Village. Recover four crystals to see your companion evolve.</p>
- <h3>2. Explore a place</h3><p>Walk around town with the arrow keys or WASD, or tap where you want to go. Tap a person or a door to walk over, or press E nearby. Start at the gold !, collect both matching scrolls and win two little battles. Return to your friend to unlock the boss portal. Every crystal melts a frozen road.</p><p> Tap words, put tiles in order and uncover clues. Try again whenever you like. A hint never costs you XP. Open the map to see the whole town and hop between places. Race Rosa by the fountain for a Word rush jumping game.</p>
- <h3>3. Battle</h3><p>Answer correctly to choose a skill. Get the monster to 0 HP to win! Fireball hits hardest. Ice shield stops the next counterattack. Life leaf heals you. The first miss on a question costs 16 HP. You can always try again or revive for free.</p><h3>4. Tell your own tale</h3><p>Defeat the Shadow King. Write your ending in the adventure book and read it to a grown-up.</p>
+ <h3>2. Explore a place</h3><p>Walk around town with the arrow keys or WASD, or tap where you want to go. Tap a person or a door to walk over, or press E nearby. Start at the gold !, collect both matching scrolls and win two little battles. Return to your guide. Follow the arrow to the boss, press E or tap Talk, then choose Start battle. Every crystal melts a frozen road.</p><p> Tap words, put tiles in order and uncover clues. Try again whenever you like. A hint never costs you XP. Open the map to see the whole town and hop between places. Race Rosa by the fountain for a Word rush jumping game.</p>
+ <h3>3. Make friends</h3><p>Hold Shift or tap Run to move faster. Look for two sparkling Wordlings in each place. Tap one or press E nearby. Solve both English clues to earn two hearts and 10 XP. Open Wordlings (G) to find a friend, practise again or change companions. Tap your companion or press P for a tip.</p>
+ <h3>4. Battle</h3><p>A correct answer earns one move. Full attack deals 24 damage. Every Wordling can attack and block at the same time. Hoppet launches nouns for a strong hit. Chirrup uses adjectives to block more damage. Check how much HP you’ll lose before you choose.</p>
+ <p>You can change Wordlings before attacking. Get the monster to 0 HP to win! The first miss on a question costs 16 HP. You can always try again or revive for free.</p>
+ <h3>5. Tell your own tale</h3><p>Defeat the Shadow King. Write your ending in the adventure book and read it to a grown-up.</p>
  <p>Progress saves on this browser. Use a nickname. Avoid private details. Use Tab and Enter or tap to play.</p>
  ${btn('close', 'Got it', 'primary')}`,
   );
@@ -238,6 +242,11 @@ function start(stage) {
   beginTrail(stage, ids);
 }
 function fresh() {
+  // Weaker attacks can extend a round beyond the starting questions. Keep the final
+  // five topic reviews for the Shadow King.
+  if (minor() && run.stage === 5 && run.at === run.ids.length - 5)
+    run.ids.splice(run.at, 0, extraQuestion());
+  else if (run.at === run.ids.length) run.ids.push(extraQuestion());
   const q = getQ(),
     idx = q.options.map((_, k) => k);
   run.order = ['pick', 'build'].includes(q.type) ? mix(idx) : idx;
@@ -246,6 +255,7 @@ function fresh() {
   run.help = false;
   run.solved = false;
   run.cast = '';
+  delete run.example;
   resetPlay();
   save();
 }
@@ -264,7 +274,7 @@ function resetPlay() {
 function resume() {
   if (S.active) {
     run = S.active;
-    if (run.trail?.encounter === null) return explore();
+    if (run.trail?.encounter === null || run.trail?.paused) return explore();
     resetPlay();
   } else map();
 }
@@ -304,7 +314,7 @@ function play(keep = false) {
  ${build ? `<div class="assembly"><b>${esc(phrase) || 'Tap the tiles in order'}</b>${btn('undo', 'Undo', '', picked.length ? '' : 'disabled')}</div>` : ''}
  ${choices}
  <div class="reaction ${wrong ? 'retry' : ''}" role="status">${esc(feedback || (wrongCount ? q.hint : one ? 'Choose one answer.' : build ? 'Build your answer, then check it.' : 'Select ' + q.answer.length + (reading ? ' line' : ' word') + (q.answer.length > 1 ? 's.' : '.')))}</div>
- <div class="actions">${btn('hint', palIcon() + 'Hint', 'hint') + (one ? '' : btn('check', 'Check answer', 'primary', picked.length ? '' : 'disabled'))}</div>
+ <div class="actions">${btn('hint', partnerPic() + 'Hint', 'hint') + (one ? '' : btn('check', 'Check answer', 'primary', picked.length ? '' : 'disabled'))}</div>
  </section>`,
     !keep,
   );
@@ -344,10 +354,12 @@ function check() {
     picked = [];
   }
   if (firstMiss) {
-    const loss = Math.min(16, run.hp);
+    const loss = run.guard ? 0 : Math.min(16, run.hp);
+    if (run.guard) feedback = 'Shield saved you! ' + feedback;
+    run.guard = false;
     run.hp -= loss;
     save();
-    return animateTurn(-1, 0, 0, loss);
+    return animateTurn(-1, 0, loss);
   }
   save();
   play(true);
@@ -355,7 +367,7 @@ function check() {
 function forward() {
   if (!ok || !run || !run.cast || !run.hp) return;
   if (run.enemy) {
-    if (++run.at === run.ids.length) run.ids.push(extraQuestion());
+    run.at++;
     return fresh();
   }
   if (minor()) return finishMinor();
@@ -394,7 +406,8 @@ function pack() {
    .slice(0, 5)
    .map(([n], i) => `<div class="${S.done.includes(i) ? '' : 'unfound'}">${art(3)}${n}</div>`)
    .join('')}</div>
- <h3>Badges</h3><p>${[crystals() ? 'Egg keeper' : '', crystals() >= 4 ? 'Beast tamer' : '', S.done.includes(5) ? 'King breaker' : '', S.approved ? 'Storyteller' : '', S.runner ? 'Word runner' : '', S.side.length === 4 ? 'Bookworm' : ''].filter(Boolean).join(' · ') || 'Your first badge is waiting in the village.'}</p>
+ <h3>Badges</h3><p>${[crystals() ? 'Egg keeper' : '', crystals() >= 4 ? 'Beast tamer' : '', S.done.includes(5) ? 'King breaker' : '', S.approved ? 'Storyteller' : '', S.runner ? 'Word runner' : '', S.side.length === 4 ? 'Bookworm' : '', friends().length === wordlings.length ? 'Word explorer' : ''].filter(Boolean).join(' · ') || 'Your first badge is waiting in the village.'}</p>
+ ${screen === 'explore' ? btn('guide', 'Wordlings · ' + friends().length + '/' + wordlings.length) : ''}
  ${btn('book', 'Open adventure book', 'primary')}`,
   );
 }
@@ -511,6 +524,7 @@ function parent() {
  <h3>Practise next · ${S.miss.length}</h3>
  ${S.miss.map((id) => '<details><summary>' + esc(all[id].prompt) + '</summary>' + reviewNote(all[id]) + '</details>').join('') || '<p>No questions waiting for another try.</p>'}
  ${S.name ? '<p>Replay a place to practise. A correct first try clears a question here. The final battle favours tricky questions.</p>' + btn('story', S.approved ? 'View approved story' : 'Review writing') : ' '}
+ ${wildReport()}
  <p class="micro">${local ? 'This save is stored in this browser only.' : 'Local storage is unavailable.'} No accounts or tracking. Download the writing before you reset.</p>
  ${S.name ? btn('reset', 'Reset adventure', 'danger') : ''}`,
   );
@@ -539,6 +553,7 @@ function action(id) {
   if (id === 'parent') return parent();
   if (id === 'book') return book();
   if (id === 'pack') return pack();
+  if (id === 'guide' && screen === 'explore') return fieldGuide();
   if (id === 'review') return review();
   if (id === 'approve') {
     if (modal.querySelector('input:not(:checked)')) return toast('Check each item together first.');
@@ -568,6 +583,7 @@ function action(id) {
     fx('win');
     return book();
   }
+  if (id === 'fight2' && screen === 'explore' && run?.trail) return questAction(id);
   modal.close();
   if (screen === 'explore' && (id === 'accept' || id === 'deliver' || id.startsWith('fight')))
     return questAction(id);
@@ -627,6 +643,7 @@ function action(id) {
   }
   if (id.startsWith('start')) return start(+id.slice(5));
   if (screen !== 'play') return;
+  if (id === 'switchBuddy') return battleTeam();
   if (id === 'rest') return recover();
   if (!run.hp) return;
   if (id.startsWith('cast')) return cast(+id.slice(4));

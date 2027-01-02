@@ -1,8 +1,18 @@
 // Walking around the town: input, collision, camera, light and everyone you can talk to.
 // Positions are in tiles and mark a character's feet. S.at keeps the player's place between visits.
 let leaveTrail;
+let runToggle = false;
 const small = new Image();
 small.src = 'assets/small.webp';
+const bossSprites = {};
+function bossSprite(id) {
+  if (!bossSprites[id]) {
+    const image = new Image();
+    image.src = 'assets/boss-' + id + '.webp';
+    bossSprites[id] = image;
+  }
+  return bossSprites[id];
+}
 const TILE = 16;
 let groundArt = null;
 const glows = {};
@@ -57,17 +67,26 @@ const questLive = () => !!(S.active?.trail && S.active.trail.encounter === null)
 
 // The next useful thing to do, shown at the top and by the gold arrow.
 function goal() {
+  if (S.active?.trail?.returned) {
+    const name = pictures[rivals[run.stage]];
+    return {
+      text: 'Talk to ' + name, sub: 'Follow the gold arrow', point: true, to: 'boss',
+      face: 'guide' + run.stage,
+      act: () => toast('Find ' + name + ' in ' + quests[run.stage][0] + '. Stand beside the boss and press E or tap Talk.'),
+    };
+  }
   if (S.active && !questLive())
-    return { text: 'Your battle is waiting', sub: 'Carry on', act: resume, face: 'guide' + S.active.stage };
+    return { text: 'Your battle is waiting', sub: 'Talk to ' + guideName(), to: 'guide' + run.stage,
+      point: true, act: () => toast('Speak to ' + guideName() + ' to continue.'), face: 'guide' + run.stage };
   if (S.active) {
     const t = trail(),
       done = taskDone();
     return {
       text: missionHint(),
-      sub: t.returned ? 'Go to the portal' : t.accepted && !done ? 'Read the clue' : 'Walk to ' + guideName(),
-      act: t.accepted && !done && !t.returned ? speak : null,
-      to: t.returned ? 'gate' : 'guide' + run.stage,
-      point: !t.accepted || done || t.returned,
+      sub: t.accepted && !done ? 'Read the clue' : 'Walk to ' + guideName(),
+      act: t.accepted && !done ? speak : null,
+      to: 'guide' + run.stage,
+      point: !t.accepted || done,
       face: 'guide' + run.stage,
     };
   }
@@ -78,7 +97,7 @@ function goal() {
 }
 
 function townObjects() {
-  const list = [],
+  const list = wildSpots(),
     next = crystals();
   town.sites.forEach(([[x, y]], i) => {
     let badge = '';
@@ -104,13 +123,16 @@ function townObjects() {
       y = b.y + b.h / 2 + 0.4;
     list.push({ key: 'ice' + i, x, y, ice: b, label: 'Frozen road', verb: 'Look', reach: 2.6 });
   });
-  if (questLive()) {
+  if (questLive() || S.active?.trail?.encounter === 2) {
     const t = trail(),
       spots = town.sites[run.stage],
       words = clue()[1].split('|');
     const add = (key, k, extra) => list.push({ key, x: spots[k][0], y: spots[k][1], named: true, ...extra });
-    add('gate', 1, { cell: townArt.GATE, label: t.returned ? 'Boss portal' : 'Locked', verb: 'Portal', cls: t.returned ? 'unlocked' : 'sealed', reach: 2.2 });
-    if (!t.open) add('treasure', 2, { cell: townArt.CHEST, label: 'Chest', verb: 'Open chest', cls: 'treasure' });
+    if (t.returned) {
+      const id = rivals[run.stage];
+      add('boss', 1, { boss: bossSprite(id), label: pictures[id], verb: 'Talk', cls: 'unlocked', reach: bossReach, badge: '!' });
+    } else add('gate', 1, { cell: townArt.GATE, label: 'Locked', verb: 'Portal', cls: 'sealed', reach: 2.2 });
+    if (questLive() && !t.open) add('treasure', 2, { cell: townArt.CHEST, label: 'Chest', verb: 'Open chest', cls: 'treasure' });
     if (t.accepted) {
       for (let i = 0; i < 2; i++)
         if (!t.won.includes(i)) add('mob' + i, 3 + i, { cell: mobID(i), label: smallNames[mobID(i)], verb: 'Fight', cls: 'patrol' });
@@ -121,6 +143,8 @@ function townObjects() {
   }
   for (const o of list) {
     o.home = [o.x, o.y];
+    if (o.look || o.wild !== undefined || o.cls === 'patrol' || o.boss)
+      o.radius = o.boss ? 1.4 : o.cls === 'patrol' ? 1.1 : 0.95;
     if (o.cls === 'patrol') {
       // Patrol only as far as the ground is clear.
       const reach = (d) => {
@@ -140,7 +164,27 @@ function explore() {
   settle();
   const pos = S.at,
     objects = townObjects(),
+    bodies = objects.filter((o) => o.radius),
     task = goal();
+  const clearStep = (x, y, u, v) => !bodies.some((o) => town.crosses(x, y, u, v, o));
+  // Older saves may place the hero on a character, or a patrol may have just spawned.
+  if (!clearStep(pos[0], pos[1], pos[0], pos[1])) {
+    const [x, y] = pos;
+    outer: for (let r = 1; r <= 4; r++) {
+      for (const [dx, dy] of [[0, r], [r, 0], [-r, 0], [0, -r], [r, r], [-r, r], [r, -r], [-r, -r]]) {
+        if (free(x + dx, y + dy) && clearStep(x + dx, y + dy, x + dx, y + dy)) {
+          pos[0] += dx;
+          pos[1] += dy;
+          break outer;
+        }
+      }
+    }
+    save();
+  }
+  if (run?.trail?.encounter === 2 && !trail().paused) {
+    trail().paused = true;
+    save();
+  }
   const t = questLive() ? trail() : null;
   view(
     'explore',
@@ -150,10 +194,14 @@ function explore() {
      (o) => `<button type="button" class="entity ${o.cls || ''} ${o.named ? 'named' : ''}" data-place="${o.key}" aria-label="${esc(o.label)}" hidden>
  ${o.badge ? `<i>${o.badge}</i>` : ''}<span>${esc(o.label)}</span></button>`,
    )
-   .join('')}<div id="speech" role="status" hidden></div></div>
+   .join('')}<button class="entity" id="partner" aria-label="Talk to ${esc(partnerName())}"><span>${esc(partnerName())} · P</span></button>
+ ${buddy() >= 0 ? `<button class="entity" id="mainPet" aria-label="Talk to ${esc(S.nick)}"><span>${esc(S.nick)}</span></button>` : ''}
+ <div id="speech" role="status" hidden></div></div>
  <div class="missionBar"><button class="missionGoal" id="objective">${faceOf(task.face)}<span>${esc(task.text)}<small>${esc(task.sub)} ${icon('right')}</small></span></button>
  ${t ? `<div class="tallies"><span title="Scrolls">${trailPic(14)} ${t.found.length}/2</span><span title="Monsters">${trailPic(mobID(0))} ${t.won.length}/2</span><span class="roamHP">♥ ${run.hp}</span></div>` : ''}</div>
  <div class="touchPad">${['Up', 'Left', 'Right', 'Down'].map((d, i) => `<button aria-label="Move ${d}" data-dir="Arrow${d}">${'↑←→↓'[i]}</button>`).join('')}</div>
+ <button id="fieldGuide" data-do="guide">${wildArt.image(buddy() < 0 ? 0 : buddy())}<span>Wordlings <b>${friends().length}/${wordlings.length}</b></span><kbd>G</kbd></button>
+ <button id="runToggle" aria-pressed="${runToggle}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 5 7 7-7 7M13 5l7 7-7 7"/></svg>Run<kbd>Shift</kbd></button>
  <button class="primary" id="interact" disabled>Interact</button></section>`,
   );
   const port = $('horizon'),
@@ -177,6 +225,8 @@ function explore() {
     camX = 0,
     camY = 0,
     path = [],
+    tapDir = null,
+    tapLeft = 0,
     target = null,
     marker = null,
     near = null,
@@ -189,10 +239,74 @@ function explore() {
     stale = true,
     wasMoving = false,
     frame;
-  const pal = { x: pos[0] - 1.1, y: pos[1] + 0.1, dir: 1 },
-    prints = [],
-    puffs = [];
-  if (!free(pal.x, pal.y)) [pal.x, pal.y] = pos;
+  const prints = [], puffs = [];
+  const companion = buddy();
+  const face = (dx, dy) => (Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 3 : 2) : dy < 0 ? 1 : 0);
+  // One trail shared by the main pet and the selected Wordling. Each follows at
+  // a fixed distance along the route and faces the direction of its own step.
+  const spacing = pet() >= 8 ? 1.75 : 1.35;
+  const party = (companion < 0 ? [-1] : [-1, companion]).map((id, i) => ({
+    id, gap: spacing * (i + 1), dir: pos[2], el: $(id < 0 && companion >= 0 ? 'mainPet' : 'partner'),
+  }));
+  const footsteps = [[pos[0], pos[1]]];
+  const apart = (x, y, group) => group.every(([u, v]) => Math.hypot(u - x, v - y) >= 0.95);
+  function spaceFor(x, y, group) {
+    return free(x, y) && clearStep(x, y, x, y) && apart(x, y, group);
+  }
+  // Start in a line where possible, turning at walls or other characters.
+  const sides = [[-1, 0], [1, 0], [0, 1], [0, -1]];
+  for (const member of party) {
+    const [x, y] = footsteps.at(-1);
+    const offset = sides.find(([dx, dy]) => {
+      const u = x + dx * spacing, v = y + dy * spacing;
+      return spaceFor(u, v, footsteps) && free((x + u) / 2, (y + v) / 2) && clearStep(x, y, u, v);
+    });
+    if (!offset) break;
+    footsteps.push([x + offset[0] * spacing, y + offset[1] * spacing]);
+  }
+  function recordStep() {
+    if (pos[0] !== footsteps[0][0] || pos[1] !== footsteps[0][1])
+      footsteps.unshift([pos[0], pos[1]]);
+  }
+  function follow() {
+    const taken = [footsteps[0]];
+    let j = 1, travelled = 0;
+    for (const member of party) {
+      let [x, y] = footsteps.at(-1);
+      while (j < footsteps.length) {
+        const [a, b] = footsteps[j - 1], [u, v] = footsteps[j];
+        const len = Math.hypot(u - a, v - b);
+        if (travelled + len + 1e-8 >= member.gap) {
+          const fraction = (member.gap - travelled) / len;
+          x = a + (u - a) * fraction;
+          y = b + (v - b) * fraction;
+          member.dir = face(a - u, b - v);
+          break;
+        }
+        travelled += len;
+        j++;
+      }
+      // Give way when the hero doubles back or a villager enters the trail.
+      member.hidden = false;
+      if (!spaceFor(x, y, taken)) {
+        const [u, v] = taken.at(-1);
+        const side = sides.find(([dx, dy]) => spaceFor(u + dx, v + dy, taken) &&
+          clearStep(u, v, u + dx, v + dy));
+        if (!side) {
+          member.hidden = true;
+          continue;
+        }
+        x = u + side[0];
+        y = v + side[1];
+        member.dir = face(u - x, v - y);
+      }
+      member.x = x;
+      member.y = y;
+      taken.push([x, y]);
+    }
+    if (j < footsteps.length) footsteps.length = j + 1;
+  }
+  follow();
   const flakes = calm ? [] : Array.from({ length: 70 }, () => [Math.random(), Math.random(), 0.5 + Math.random()]);
   // Roads that melted since the last visit crack apart once.
   const thawing = town.barriers.filter((b) => crystals() >= b.need && (S.thawed || 0) < b.need);
@@ -227,34 +341,37 @@ function explore() {
   resize();
 
   const dist = (o) => Math.hypot(pos[0] - o.x, pos[1] - o.y);
-  const face = (dx, dy) => (Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 3 : 2) : dy < 0 ? 1 : 0);
   function stop() {
     keys.clear();
+    tapLeft = 0;
     path = [];
     target = marker = null;
   }
   function go(to, object = null) {
     stop();
-    const found = town.route(pos, to, thawLevel());
+    const found = town.route(pos, to, thawLevel(), bodies, object ? (object.reach || 1.9) - 0.1 : 0);
     path = found.path;
     target = object;
     if (!object && path.length) marker = path.at(-1);
     if (!path.length && object) arrive();
   }
-  const goTo = (o) => go(o.home, o);
+  const goTo = (o) => go([o.x, o.y], o);
+  trackWild = (i) => goTo(objects.find((o) => o.wild === i));
   function arrive() {
     const o = target;
     stop();
     if (!o) return;
-    if (dist(o) > 5) return toast('You can’t get there yet.');
+    if (dist(o) > (o.reach || 1.9)) return toast('You can’t get there yet.');
     pos[2] = face(o.x - pos[0], o.y - pos[1]);
     meet(o);
   }
   function meet(o) {
     save();
+    if (o.wild !== undefined) return encounter(o.wild);
     if (o.key.startsWith('guide')) {
       const i = +o.key.slice(5);
       if (S.active?.stage !== i) return intro(i);
+      if (run.trail?.returned) return speak();
       return questLive() ? visit('friend') : resume();
     }
     if (o.ice)
@@ -303,32 +420,55 @@ function explore() {
     ]);
   });
   listen(use, 'click', interact);
+  const runButton = $('runToggle'), partner = $('partner');
+  let shiftHeld = false;
+  function showSpeed() {
+    runButton.setAttribute('aria-pressed', String(runToggle || shiftHeld));
+  }
+  listen(runButton, 'click', () => {
+    runToggle = !runToggle;
+    showSpeed();
+  });
+  for (const member of party) listen(member.el, 'click', () => {
+    stop();
+    talkToBuddy(member.id);
+  });
 
   const fits = (x, y) =>
     free(x - 0.28, y - 0.2) && free(x + 0.28, y - 0.2) && free(x - 0.28, y + 0.2) && free(x + 0.28, y + 0.2);
   function walk(dx, dy) {
     // Try each axis alone so the player slides along walls.
     const stuck = !fits(pos[0], pos[1]);
-    const can = stuck ? free : fits;
+    const can = (x, y) => {
+      if (!(stuck ? free : fits)(x, y)) return false;
+      const hit = bodies.find((o) => town.crosses(pos[0], pos[1], x, y, o));
+      if (hit?.wild !== undefined && !modal.open) {
+        stop();
+        meet(hit);
+      }
+      return !hit;
+    };
     let moved = false;
     if (dx && can(pos[0] + dx, pos[1])) {
       pos[0] += dx;
       moved = true;
     }
-    if (dy && can(pos[0], pos[1] + dy)) {
+    if (dy && !modal.open && can(pos[0], pos[1] + dy)) {
       pos[1] += dy;
       moved = true;
     }
+    if (moved) recordStep();
     return moved;
   }
   function press(dir) {
     path = [];
     target = marker = null;
-    // A quick tap can start and end between animation frames.
+    // A short tap finishes one stride even if released between animation frames.
     if (!keys.has(dir)) {
       const [dx, dy] = directions[dir];
       pos[2] = face(dx, dy);
-      if (walk(dx * 0.2, dy * 0.2)) wasMoving = true;
+      tapDir = dir;
+      tapLeft = 1;
     }
     keys.add(dir);
   }
@@ -356,42 +496,60 @@ function explore() {
     } else if (k === 'e' || (k === ' ' && document.activeElement === game)) {
       e.preventDefault();
       if (!e.repeat) interact();
+    } else if (k === 'Shift') {
+      shiftHeld = true;
+      showSpeed();
     } else if (k === 'm') townMap();
+    else if (k === 'p') partner.click();
+    else if (k === 'g') fieldGuide();
   });
-  listen(window, 'keyup', (e) => keys.delete(norm(e)));
+  listen(window, 'keyup', (e) => {
+    keys.delete(norm(e));
+    if (e.key === 'Shift') {
+      shiftHeld = false;
+      showSpeed();
+    }
+  });
   listen(window, 'blur', () => {
     stop();
+    shiftHeld = false;
+    showSpeed();
     save();
   });
   listen(window, 'pagehide', save);
 
   function movePlayer(dt) {
     let moving = false;
-    const pace = 6.2 * dt;
-    if (keys.size) {
+    const pace = (shiftHeld || runToggle ? 10 : 6.2) * dt;
+    if (keys.size || tapLeft > 0) {
       let dx = 0,
         dy = 0;
-      for (const k of keys) {
+      for (const k of keys.size ? keys : [tapDir]) {
         dx += directions[k][0];
         dy += directions[k][1];
       }
       const n = Math.hypot(dx, dy);
+      const step = keys.size ? pace : Math.min(pace, tapLeft);
+      tapLeft = keys.size > 1 || !n ? 0 : Math.max(0, tapLeft - step);
       if (n) {
         if (!(dx && dy)) pos[2] = face(dx, dy);
-        moving = walk((dx / n) * pace, (dy / n) * pace);
+        moving = walk((dx / n) * step, (dy / n) * step);
+        if (step > 0 && !moving) tapLeft = 0;
       }
     } else if (path.length) {
       let left = pace * (calm ? 5 : 1);
       moving = true;
       while (left > 0 && path.length) {
-        if (target && path.length < 4 && Math.hypot(pos[0] - target.home[0], pos[1] - target.home[1]) < 1.15) {
-          path = [];
-          break;
-        }
         const [x, y] = path[0],
           dx = x - pos[0],
           dy = y - pos[1],
           gap = Math.hypot(dx, dy);
+        // A villager may have stepped onto a route since it was planned.
+        if (!clearStep(pos[0], pos[1], x, y)) {
+          if (target) goTo(target);
+          else go(marker);
+          return false;
+        }
         if (gap > 0.05) pos[2] = face(dx, dy);
         if (gap <= left) {
           pos[0] = x;
@@ -403,6 +561,7 @@ function explore() {
           pos[1] += (dy / gap) * left;
           left = 0;
         }
+        recordStep();
       }
       if (!path.length) {
         moving = false;
@@ -413,16 +572,19 @@ function explore() {
     return moving;
   }
   function moveOthers(dt) {
+    const room = (o, x) => Math.hypot(pos[0] - x, pos[1] - o.y) >= o.radius &&
+      party.every((p) => p.hidden || Math.hypot(p.x - x, p.y - o.y) >= o.radius) &&
+      bodies.every((b) => b === o || Math.hypot(b.x - x, b.y - o.y) >= Math.max(b.radius, o.radius));
     for (const o of objects) {
-      if (o.span && !calm) {
-        const s = Math.sin(elapsed * 0.9 + o.home[0]);
-        o.x = o.home[0] + (s < 0 ? s * o.span[0] : s * o.span[1]);
-        o.flip = Math.cos(elapsed * 0.9 + o.home[0]) > 0;
+      if (o.span && !calm && o !== target && o !== near) {
+        const x = o.x + (o.flip ? 1 : -1) * dt * 1.45;
+        if (x < o.home[0] - o.span[0] || x > o.home[0] + o.span[1] || !room(o, x)) o.flip = !o.flip;
+        else o.x = x;
       }
       const n = o.walk && neighbours[o.key];
       if (!n) continue;
       n.walking = false;
-      if (talking === o || (near === o && !calm)) n.dir = face(pos[0] - n.x, pos[1] - n.y);
+      if (talking === o || target === o || (near === o && !calm)) n.dir = face(pos[0] - n.x, pos[1] - n.y);
       else if ((n.wait -= dt) <= 0 && !calm) {
         const d = n.to - n.x;
         if (Math.abs(d) < 0.05) {
@@ -431,7 +593,7 @@ function explore() {
           n.dir = Math.random() < 0.6 ? 0 : n.dir;
         } else {
           const x = n.x + Math.sign(d) * Math.min(Math.abs(d), 1.7 * dt);
-          if (free(x + Math.sign(d) * 0.4, n.y)) {
+          if (free(x + Math.sign(d) * 0.4, n.y) && room(o, x)) {
             n.x = x;
             n.dir = face(d, 0);
             n.walking = true;
@@ -441,15 +603,6 @@ function explore() {
       o.x = n.x;
       o.home[0] = n.x;
     }
-    const gap = Math.hypot(pos[0] - pal.x, pos[1] - pal.y);
-    if (gap > 1.15) {
-      const k = (gap - 1.15) / gap,
-        dx = (pos[0] - pal.x) * k;
-      pal.x += dx;
-      pal.y += (pos[1] - pal.y) * k;
-      if (Math.abs(dx) > 0.004) pal.dir = Math.sign(dx);
-      pal.hop = true;
-    } else pal.hop = false;
   }
 
   // ---------- Drawing ----------
@@ -566,6 +719,16 @@ function explore() {
         const c = townArt.prop(o);
         g.drawImage(c, Math.round(x - c.width / 2), Math.round(y - c.height + 1));
       }]);
+      else if (o.boss) scene.push([o.y, () => {
+        if (!o.boss.naturalWidth) return;
+        const lift = calm ? 0 : Math.round(Math.sin(elapsed * 3) * 2);
+        shadow(x, y, 15);
+        g.drawImage(o.boss, Math.round(x - o.boss.width / 2), Math.round(y - o.boss.height - lift));
+      }]);
+      else if (o.wild !== undefined) scene.push([o.y, () => {
+        shadow(x, y, 7);
+        drawWild(g, o.wild, x, y, elapsed, calm);
+      }]);
       else if (o.cell !== undefined) scene.push([o.y, () => {
         const bob = calm ? 0 : o.cls === 'patrol' ? Math.abs(Math.sin(elapsed * 5 + o.home[1])) * 4 : o.cls === 'scroll' ? 2 + Math.sin(elapsed * 3 + o.home[0]) * 2 : 0;
         shadow(x, y, o.cls === 'scroll' ? 5 : 10);
@@ -585,13 +748,22 @@ function explore() {
     if (thaw > 0) for (const b of thawing) ice(b, Math.max(0, Math.min(1, thaw - 0.9)));
     const hero = [pos[0] * TILE - camX, pos[1] * TILE - camY];
     scene.push([pos[1] + 0.001, () => drawBody('hero' + S.hero, ...hero, pos[2] || 0, wasMoving && !calm, stride)]);
-    scene.push([pal.y, () => {
-      const x = pal.x * TILE - camX,
-        y = pal.y * TILE - camY,
-        id = pet();
-      shadow(x, y, 6);
-      // The original fox and wolf artwork looks left.
-      cellOf(townArt.petCell[id], x, y, pal.dir < 0 !== [4, 8].includes(id), pal.hop && !calm ? Math.abs(Math.sin(elapsed * 9)) * 3 : 0);
+    for (const p of party) if (!p.hidden) scene.push([p.y, () => {
+      const x = Math.round(p.x * TILE - camX), y = Math.round(p.y * TILE - camY),
+        id = pet(), left = p.dir === 3,
+        lift = wasMoving && !calm ? Math.round(Math.abs(Math.sin(stride * 1.6 + p.gap)) * 3) : 0;
+      shadow(x, y, p.id < 0 && id >= 8 ? 9 : 6);
+      if (p.id < 0 && (id < 4 || p.dir >= 2)) {
+        cellOf(townArt.petCell[id], x, y, left !== [4, 8].includes(id), lift);
+        return;
+      }
+      const sprite = p.id < 0 ? wildArt.petViews[S.egg][p.dir] : wildArt.views[p.id][left ? 2 : p.dir];
+      const size = p.id < 0 && id >= 8 ? 34 : 24;
+      g.save();
+      g.translate(x, y - lift);
+      if (left) g.scale(-1, 1);
+      g.drawImage(sprite, -size / 2, -size, size, size);
+      g.restore();
     }]);
     scene.sort((a, b) => a[0] - b[0]);
     for (const s of scene) s[1]();
@@ -618,7 +790,7 @@ function explore() {
     };
     for (const l of lights) lamp(...l);
     lamp(pos[0] * TILE, pos[1] * TILE - 12, 'warm');
-    for (const o of objects) if (o.key === 'gate' || o.cls === 'scroll') lamp(o.x * TILE, o.y * TILE - 12, o.key === 'gate' ? 'violet' : 'warm');
+    for (const o of objects) if (o.key === 'gate' || o.boss || o.cls === 'scroll' || o.wild !== undefined) lamp(o.x * TILE, o.y * TILE - 12, o.key === 'gate' || o.boss ? 'violet' : 'warm');
     g.globalCompositeOperation = 'multiply';
     g.drawImage(dark, 0, 0);
     g.globalCompositeOperation = 'source-over';
@@ -657,6 +829,12 @@ function explore() {
     }
   }
   function placeLabels() {
+    for (const p of party) {
+      p.el.hidden = p.hidden;
+      if (p.hidden) continue;
+      p.el.dataset.facing = ['down', 'up', 'right', 'left'][p.dir];
+      p.el.style.cssText = `width:${18 * zoom}px;height:${21 * zoom}px;transform:translate(${Math.round((p.x * TILE - camX - 9) * zoom)}px,${Math.round((p.y * TILE - camY - 21) * zoom)}px)`;
+    }
     for (const o of objects) {
       const x = (o.x * TILE - camX) * zoom,
         y = (o.y * TILE - camY) * zoom;
@@ -666,8 +844,8 @@ function explore() {
         o.el.hidden = !seen;
       }
       if (!seen) continue;
-      const tall = o.key === 'gate' ? 40 : o.ice ? 30 : o.cls === 'scroll' ? 18 : 28,
-        wide = o.key === 'gate' ? 34 : o.ice ? o.ice.w * 16 : 22;
+      const tall = o.boss ? o.boss.height || 44 : o.key === 'gate' ? 40 : o.ice ? 30 : o.cls === 'scroll' ? 18 : 28,
+        wide = o.boss ? o.boss.width || 44 : o.key === 'gate' ? 34 : o.ice ? o.ice.w * 16 : 22;
       o.el.style.cssText = `width:${wide * zoom}px;height:${tall * zoom}px;z-index:${Math.round(o.y * 16)};transform:translate(${Math.round(x - (wide * zoom) / 2)}px,${Math.round(y - tall * zoom)}px)`;
     }
     if (talking) {
@@ -720,6 +898,7 @@ function explore() {
       }
       while (puffs.length && puffs[0][2] <= 0) puffs.shift();
     }
+    follow();
     moveOthers(dt);
     const close =
       objects.filter((o) => dist(o) < (o.reach || 1.9)).sort((a, b) => dist(a) - dist(b))[0] || null;
@@ -740,6 +919,7 @@ function explore() {
     cancelAnimationFrame(frame);
     watch.disconnect();
     events.abort();
+    trackWild = null;
     leaveTrail = null;
   };
   tick(last);
