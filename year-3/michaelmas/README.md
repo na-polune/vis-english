@@ -20,21 +20,38 @@ Try one place per sitting. Finish by asking one question from the last column. A
 1. **Meet the guide.** Follow the gold arrow, or open the town map to go straight to an open district. Tap the person under the gold exclamation mark. With the keyboard, walk using the arrow keys or WASD and press E nearby. On a phone, tap the ground or hold a direction button.
 2. **Follow the clue.** Read the task together. Choose two of the four scrolls. Ask “How do you know that one fits?” A wrong scroll gives a hint without taking away HP. Tap the objective to read the clue again.
 3. **Explore in any order.** Fight two roaming monsters and find both scrolls. An optional treasure chest restores HP and awards 15 XP the first time you open it in each area.
-4. **Report back.** Return to the guide to recover full HP and open the portal. Walk to the portal for the boss battle. The quest and current position save between visits.
+4. **Report back.** Return to the guide to recover full HP and open the portal. The boss appears where the portal was. Follow the gold arrow, speak to the boss with E or **Talk**, then choose **Start battle**. If you leave a battle for town, speak to the boss again to continue. The quest and current position save between visits.
 
 Each location alternates between two clues on replay. The scrolls are shuffled each time. The parent report tracks the battle questions, while the scrolls invite discussion.
 
-## Choosing a spell
+## Optional Wordling practice
 
-Each correct answer unlocks one move. Ask “How much HP do you have left? What could you do next?” A hint is free. A first mistake costs 16 HP, and further attempts on the same question are safe.
+Look for a sparkling creature or open **Wordlings** and choose **Find me**. Each of the 12 creatures has two short English questions. Ask the child to explain a choice before tapping it. A wrong answer gives a clue, and each correct answer earns a heart. Two hearts make a friend. Choose **Walk together** to take the new friend along.
 
-| Skill | Damage | What to consider |
-| --- | --- | --- |
-| Fireball | 24 | Can you finish the battle now? A defeated monster cannot hit back. |
-| Ice shield | 20 | Block the counterattack when you need to protect your HP. |
-| Life leaf | 16 | Recover up to 28 HP before the monster strikes. The maximum is 100. |
+The parent report lists these clues separately from battle results. Open an entry marked **Review** to see which questions needed another try when you first met. Choose the friend in **Wordlings** to practise again. Replays leave that first record and the XP total unchanged.
 
-A small monster has 32 HP and hits back for 8 HP. Other bosses have 80 HP and hit back for 14 HP. The Shadow King has 100 HP and hits back for 20 HP. If HP reaches zero, choose **Revive** to continue the same turn for free. Each small fight takes two correct answers. An area boss takes four or five, and the Shadow King takes five to seven.
+## Choosing an attack
+
+A correct answer earns one attack. Your main pet’s **Full attack** deals 24 damage and leaves you open to a counterattack. Each Wordling has its own move that attacks and defends at the same time. Choose **Change Wordling** to compare moves without losing your answer.
+
+Look at the HP preview together. Ask “Can we finish the fight now? If the monster hits back, which friend could protect us?” After a Wordling attacks, read its English example aloud and try another one.
+
+| Wordling | Topic | Attack | Damage | Block |
+| --- | --- | --- | ---: | ---: |
+| Hoppet | Nouns | Noun Launch | 18 | 45% |
+| Chirrup | Adjectives | Adjective Gust | 12 | 80% |
+| Bramble | Powerful verbs | Verb Pounce | 22 | 20% |
+| Dewdrop | Adverbs | Adverb Dash | 15 | 60% |
+| Prism | Plurals | Plural Split | 11 | 85% |
+| Echolet | Writing rules | Punctuation Pop | 20 | 30% |
+| Inky | Finding evidence | Evidence Beam | 17 | 50% |
+| Wisp | Inference | Inference Mist | 13 | 75% |
+| Crumb | The senses | Senses Crunch | 14 | 70% |
+| Zest | Similes | Simile Flash | 19 | 40% |
+| Dusk | Rhyme | Rhyme Rush | 21 | 25% |
+| Glimmer | Alliteration | Sound Spark | 16 | 55% |
+
+A defeated monster cannot hit back. Otherwise a small monster deals 8 damage, a district boss deals 14 and the Shadow King deals 20. The game rounds blocked damage to the nearest whole point. For example, Inky’s Evidence Beam stops 7 of a boss’s 14 damage. A first mistake on a question costs 16 HP, and further attempts on that question are safe. At zero HP, choose **Revive** to continue for free.
 
 The game draws from 126 written exercises. Each ordinary location has 24 regular questions. The library also has two extra questions for each of three stories in case the battle lasts longer. Each new round shuffles the order and favours less practised questions while avoiding the last opening set. In the library, the child stays with one story throughout a battle. The Shadow King battle draws from all five areas and gives priority to questions that needed help.
 

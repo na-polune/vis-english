@@ -83,7 +83,7 @@ const { pathToFileURL } = require('node:url');
           if (!el.hidden && mid?.closest('button') === el) return 'here';
           const i = +key.at(-1),
             stage = run?.stage ?? i;
-          const slot = key.startsWith('guide') ? 0 : key === 'gate' ? 1 : key === 'treasure' ? 2 : key.startsWith('mob') ? 3 + i : 5 + i;
+          const slot = key.startsWith('guide') ? 0 : key === 'boss' ? 1 : key === 'treasure' ? 2 : key.startsWith('mob') ? 3 + i : 5 + i;
           const { path } = town.route(S.at, town.sites[key.startsWith('guide') ? i : stage][slot], crystals());
           for (let k = Math.min(path.length - 1, 7); k >= 0; k--) {
             const x = r.x + (path[k][0] * 16 - cx) * zoom,
@@ -145,9 +145,27 @@ const { pathToFileURL } = require('node:url');
           await walk('guide' + i);
           await click('deliver');
           assert.equal(await p.locator('.unlocked').count(), 1);
-          await walk('gate');
+          const at = await p.evaluate(() => S.at);
+          await p.click('#objective');
+          assert.deepEqual(await p.evaluate(() => S.at), at);
+          assert.equal(await p.locator('[data-do=fight2]').count(), 0);
+          await walk('boss');
+          await p.waitForSelector('.bossTalk');
+          assert(await p.evaluate(() => besideBoss() && trail().encounter === null));
           await click('fight2');
           assert.equal(await p.evaluate(() => run.max), i === 5 ? 100 : 80);
+          if (i === 0) {
+            await click('map');
+            await p.click('#objective');
+            assert(await p.evaluate(() => screen === 'explore' && !modal.open));
+            await p.reload();
+            await click('resume');
+            await p.waitForSelector('#terrain');
+            await p.keyboard.press('e');
+            await p.waitForSelector('.bossTalk');
+            await click('fight2');
+            assert(await p.evaluate(() => screen === 'play' && !trail().paused));
+          }
           await snap('boss' + i);
         }
         if (i === 0 && j === 0) {
@@ -182,13 +200,14 @@ const { pathToFileURL } = require('node:url');
           assert(await p.locator('.yes').isVisible());
         }
         if (i === 1 && j === 0) await snap('skill');
-        await click('cast1');
+        assert.equal(await p.locator('.spell:enabled').count(), 1);
+        await click('cast0');
         assert(await p.evaluate(() => !!run.cast));
         if (i === 0 && j === 0) {
           await p.reload();
           await click('resume');
-          assert.equal(await p.evaluate(() => run.enemy), 12);
-          assert.equal(await p.evaluate(() => run.hp), 84);
+          assert.equal(await p.evaluate(() => run.enemy), 8);
+          assert.equal(await p.evaluate(() => run.hp), 76);
         }
         await click('forward');
       }

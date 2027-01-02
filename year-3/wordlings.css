@@ -1,0 +1,297 @@
+/* Field controls and the Wordling guide */
+.wildPixel, .meetHero {
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+.hint .wildPixel, .guidePartner img {
+  width: 36px;
+}
+.fighter .wildPixel {
+  width: 100%;
+  position: relative;
+  animation: breathe 1.4s step-end infinite;
+}
+#fieldGuide, #runToggle {
+  position: absolute;
+  bottom: 20px;
+  min-height: 52px;
+  padding: 6px 13px;
+  font-size: 25px;
+  background: #101a40f5;
+  border-color: #92abdc;
+}
+#fieldGuide {
+  left: 15px;
+}
+#fieldGuide b {
+  color: var(--gold);
+  font-weight: 400;
+  margin-left: 4px;
+}
+#fieldGuide img {
+  width: 36px;
+}
+#runToggle {
+  right: 20px;
+}
+#runToggle[aria-pressed=true] {
+  color: #201637;
+  background: #85f5d7;
+  border-color: #deffed;
+}
+.trailView kbd {
+  font: bold 14px 'Segoe UI', sans-serif;
+  border: 1px solid currentColor;
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+#interact {
+  bottom: 90px;
+}
+.entity.wild span {
+  background: #9bffe3;
+}
+.entity.wild.nearby span {
+  background: var(--gold);
+}
+.fieldGuide {
+  width: min(800px, 95vw);
+  padding: 24px;
+}
+.fieldGuide .modalTop, .encounter .modalTop {
+  margin-bottom: 12px;
+}
+.fieldGuide p {
+  margin: 6px 0;
+}
+.guidePartner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding-block: 6px 14px;
+  color: #9bffe3;
+  font: 25px/1 Jersey;
+}
+.guidePartner button {
+  margin-left: auto;
+  min-height: 40px;
+  font-size: 22px;
+}
+.specimens {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.specimen {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  padding: 8px 10px;
+  text-align: left;
+}
+.specimen .wildPixel {
+  width: 48px;
+}
+.specimen:disabled .wildPixel {
+  filter: brightness(0);
+}
+.specimen.caught {
+  border-color: #63dfbc;
+  background: #114251;
+}
+.specimen .topic, .specimen[aria-pressed=true] {
+  color: #9bffe3;
+}
+.specimen[aria-pressed=true] {
+  border-color: #9bffe3;
+}
+.stack .specimen > span:last-child {
+  font-size: 21px;
+  color: var(--gold);
+}
+#wildNext small {
+  width: 100%;
+  text-align: center;
+}
+.specimen small {
+  display: block;
+  font-size: 13px;
+}
+.specimen > span:last-child {
+  text-align: right;
+}
+.specimen:not(:disabled) > span:last-child small {
+  color: var(--gold);
+}
+.hearts {
+  color: #ff839b;
+  font: 24px/1 'Segoe UI Symbol', sans-serif;
+  letter-spacing: 1px;
+}
+.hearts i {
+  font-style: normal;
+  color: white;
+}
+.partnerChat {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+.partnerChat img {
+  width: 24%;
+}
+.encounter {
+  padding: 20px;
+  width: min(94vw, 622px);
+}
+.wildScene {
+  position: relative;
+  aspect-ratio: 192 / 66;
+  image-rendering: pixelated;
+  background-size: cover;
+  border: 3px solid var(--ink);
+  border-radius: 8px;
+  box-shadow: 0 0 0 2px var(--line);
+}
+.wildScene > span {
+  position: absolute;
+  top: 7px;
+  padding: 4px 10px;
+  border-radius: 5px;
+  background: #101a40ed;
+}
+.wildScene > span:first-child {
+  left: 7px;
+  font: 23px/1 Jersey;
+  color: var(--gold);
+}
+.wildScene .hearts {
+  right: 7px;
+}
+.wildScene img {
+  position: absolute;
+  width: 15%;
+  bottom: 12%;
+}
+.meetHero {
+  left: 13%;
+}
+.wildScene .wildPixel {
+  width: 18%;
+  right: 15%;
+  animation: trailFloat 1.45s infinite;
+}
+.wildScene .delighted {
+  animation: greet .55s steps(7) 2;
+}
+@keyframes greet {
+  50% { transform: translateY(-16%); }
+}
+.wildQuestion {
+  margin-top: 16px;
+  padding: 18px;
+  border-radius: 8px;
+  box-shadow: inset 0 -5px #ddbf9d, 0 3px var(--ink);
+  background: #fff4da;
+  color: #251d43;
+}
+.wildQuestion strong {
+  font-size: 1.12em;
+}
+.wildAnswers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-block: 16px;
+}
+.wildAnswers button {
+  padding: 8px;
+  flex: 1 0 auto;
+  border-color: #10234d;
+  font: bold 19px/1.2 'Trebuchet MS', sans-serif;
+}
+.wildAnswers b {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #126346;
+}
+.wildFeedback {
+  font-size: .95em;
+}
+#wildNext:empty {
+  display: none;
+}
+#wildNext h3 {
+  margin: 0;
+  text-align: center;
+  width: 100%;
+}
+@media (pointer: coarse), (max-width: 900px) {
+  #fieldGuide, #runToggle {
+    right: 12px;
+    min-height: 44px;
+    font-size: 22px;
+    padding: 6px 10px;
+    gap: 5px;
+  }
+  #fieldGuide {
+    left: auto;
+    bottom: 12px;
+  }
+  #fieldGuide img {
+    width: 27px;
+  }
+  #runToggle {
+    bottom: 67px;
+  }
+  .trailView kbd {
+    display: none;
+  }
+  #interact {
+    bottom: 124px;
+    right: 12px;
+  }
+}
+@media (max-width: 680px) {
+  .specimens {
+    grid-template-columns: 1fr;
+  }
+  .fieldGuide, .encounter {
+    padding: 16px;
+  }
+  .fieldGuide .modalTop h2, .encounter .modalTop h2 {
+    font-size: 33px;
+  }
+  .wildQuestion {
+    padding: 14px;
+  }
+  .wildScene > span:first-child, .wildScene .hearts {
+    font-size: 18px;
+  }
+  .wildAnswers button {
+    font-size: 17px;
+  }
+  .wildAnswers {
+    gap: 7px;
+  }
+  .specimen {
+    font-size: 24px;
+    gap: 5px;
+    padding: 6px;
+  }
+  .specimen .wildPixel {
+    width: 39px;
+  }
+  .specimen small {
+    font-size: 12px;
+  }
+}
+@media (max-width: 360px) {
+  #fieldGuide img {
+    display: none;
+  }
+  .touchPad {
+    grid-template: repeat(3, 44px) / repeat(3, 44px);
+  }
+}

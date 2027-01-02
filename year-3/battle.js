@@ -1,10 +1,15 @@
 // Winning a turn unlocks exactly one spell. Persist its result before playing effects.
 const rivals = [7, 9, 8, 10, 5, 11];
-const spells = [
-  ['Fireball', 24, 'Big hit', '#ff9c51'],
-  ['Ice shield', 20, 'Block hit', '#6fddff'],
-  ['Life leaf', 16, 'Heal 28', '#64f3ac'],
-];
+const fullAttack = { name: 'Full attack', power: 24, block: 0, colour: '#ffae65' };
+const attacks = () => buddy() < 0 ? [fullAttack] : [fullAttack, wordlings[buddy()].move];
+const moveStats = (move) => `${move.power} damage · ${move.block}% block`;
+// Preview and resolve with the same rounding. Honour a shield already earned in an old save.
+function impact(move) {
+  const hit = Math.min(run.enemy, move.power);
+  const incoming = hit === run.enemy ? 0 : returnHit();
+  const blocked = run.guard ? incoming : Math.round(incoming * move.block / 100);
+  return { hit, blocked, loss: Math.min(run.hp, incoming - blocked) };
+}
 const foeName = () =>
   minor() ? smallNames[mobID(trail().encounter)] : pictures[rivals[run.stage]];
 const returnHit = () => (minor() ? 8 : run.stage === 5 ? 20 : 14);
@@ -41,9 +46,11 @@ function fighter(role, set, id) {
 function arena() {
   return `<div class="arena">
  <div class="gauges">${meter('heroHP', S.name, run.hp, 100)}<b>VS</b>${meter('foeHP', foeName(), run.enemy, run.max)}</div>
- <div class="field ${run.enemy ? '' : 'clear'}"><canvas class="backdrop" aria-hidden="true"></canvas>
+ <div class="field ${run.enemy ? '' : 'clear'} ${buddy() < 0 ? '' : 'team'}"><canvas class="backdrop" aria-hidden="true"></canvas>
  ${fighter('playerSide', 'hero', S.hero)}
  ${fighter('helper', 'pal', pet())}
+ ${buddy() < 0 ? '' : '<div class="fighter ally" style="--w:24;--h:24">' + wildArt.image(buddy(), 2) + '</div>'}
+ ${run.guard ? '<div class="guardFlag">Next hit blocked</div>' : ''}
  ${minor() ? fighter('rival', 'foe', mobID(trail().encounter)) : fighter('rival', 'boss', rivals[run.stage])}
  </div></div>`;
 }
@@ -87,16 +94,34 @@ function skillPanel() {
   if (run.cast)
     return (
       note +
-      `<div class="outcome" role="status">${esc(run.cast)}</div><div class="actions">${btn('forward', (run.enemy ? 'Next question' : minor() ? 'Back to exploring' : 'Claim reward') + icon('right'), 'primary')}</div>`
+      `<div class="outcome" role="status">${esc(run.cast)}
+       ${run.example ? `<div class="moveExample">${wildArt.image(run.example.id)}<span>${esc(run.example.text)}</span></div>` : ''}</div>
+       <div class="actions">${btn('forward', (run.enemy ? 'Next question' : minor() ? 'Back to exploring' : 'Claim reward') + icon('right'), 'primary')}</div>`
     );
-  return (
-    note +
-    `<div class="spellTitle"><h3>Choose a skill</h3><small>${foeName()} hits back for ${returnHit()} HP if still standing.</small></div>
- <div class="spellGrid">${spells.map(([name, dmg, bonus, colour], i) => btn('cast' + i, `<img class="pixel" alt="" src="${townArt.rune(i)}" style="--w:18;--h:18;--z:3"><b>${name}</b><span>${dmg} damage</span><em>${bonus}</em>`, 'spell', `style="--tone:${colour}"`)).join('')}</div>`
-  );
+  const w = wordlings[buddy()];
+  const moves = attacks().map((move, i) => {
+    const { hit, loss } = impact(move);
+    const preview = hit === run.enemy ? 'Finishing hit!' : loss === run.hp ? 'You’ll need to revive' : 'You lose ' + loss + ' HP';
+    return btn('cast' + i, `${i === 0 ? palIcon() : wildArt.image(buddy())}<b>${move.name}</b>
+      <span>${moveStats(move)}</span><em>${preview}</em>`, 'spell', `style="--tone:${move.colour}"`);
+  });
+  return note + `<div class="spellTitle"><h3>Choose a skill</h3>
+    <small>${run.guard ? 'Your shield will stop the next hit.' : foeName() + ' hits back for ' + returnHit() + ' HP if still standing.'}</small></div>
+    <div class="spellGrid">${moves.join('')}</div>
+    <div class="battleTeam">${w ? w.name + ' · ' + w.skill : friends().length ? 'Bring a Wordling for another attack.' : 'Befriend a Wordling to attack and block together.'}
+      ${friends().length ? btn('switchBuddy', w ? 'Change Wordling' : 'Choose Wordling') : ''}</div>`;
+}
+function battleTeam() {
+  if (!ok || run.cast || !run.hp) return;
+  pop('Choose a Wordling', `<p>Each friend attacks and blocks part of the hit. ${esc(S.nick)} keeps Full attack.</p>
+    <div class="stack">${wordlings.map((w, i) => hearts(w) === 2
+      ? `<button class="specimen" data-index="${i}" aria-pressed="${i === buddy()}">
+        ${wildArt.image(i)}<span>${w.name}<small>${w.skill}</small></span>
+        <span>${w.move.name}<small>${moveStats(w.move)}</small></span></button>` : '').join('')}</div>`);
+  for (const el of modal.querySelectorAll('[data-index]')) el.onclick = () => chooseBuddy(+el.dataset.index);
 }
 function restPanel() {
-  return `<div class="outcome">Time to rest! ${esc(S.nick)} can bring you back with full HP. Your progress is safe.</div><div class="actions">${btn('rest', palIcon() + ' Revive', 'primary hint')}</div>`;
+  return `<div class="outcome">Time to rest! ${esc(partnerName())} can bring you back with full HP. Your progress is safe.</div><div class="actions">${btn('rest', partnerPic() + ' Revive', 'primary hint')}</div>`;
 }
 function recover() {
   if (run.hp !== 0) return;
@@ -106,26 +131,23 @@ function recover() {
   play();
 }
 function cast(i) {
-  if (!ok || run.cast || !run.hp || !spells[i]) return;
-  const [name, power] = spells[i],
-    hit = Math.min(run.enemy, power);
-  const gain = i === 2 ? Math.min(28, 100 - run.hp) : 0;
+  const move = attacks()[i];
+  if (!ok || run.cast || !run.hp || !move) return;
+  const { hit, blocked, loss } = impact(move);
+  const example = move.examples?.[run.at % move.examples.length];
+  run.example = example && { id: buddy(), text: example[1] };
   run.enemy -= hit;
-  const before = run.hp + gain;
-  const loss = run.enemy && i !== 1 ? Math.min(before, returnHit()) : 0;
-  run.hp = before - loss;
+  run.hp -= loss;
+  run.guard = false;
   const response = !run.enemy
     ? foeName() + ' defeated!'
-    : i === 1
-      ? 'Counterattack blocked!'
-      : 'You lost ' + loss + ' HP.';
-  run.cast =
-    name + ' dealt ' + hit + ' damage. ' + (gain ? 'You healed ' + gain + ' HP. ' : '') + response;
+    : (blocked ? 'Blocked ' + blocked + '. ' : '') + 'You lost ' + loss + ' HP.';
+  run.cast = move.name + ' dealt ' + hit + ' damage. ' + response;
   save();
-  animateTurn(i, hit, gain, loss);
+  animateTurn(i, hit, loss, example?.[0]);
 }
 const pause = (ms) => new Promise((done) => setTimeout(done, ms));
-async function animateTurn(i, hit, gain, loss) {
+async function animateTurn(i, hit, loss, word) {
   busy = true;
   const field = game.querySelector('.field');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -171,12 +193,11 @@ async function animateTurn(i, hit, gain, loss) {
     );
   }
   async function shoot(back, colour) {
-    const from = back ? 81 : 19,
-      to = 100 - from,
+    const actor = field.querySelector(back ? '.rival' : i === 1 ? '.ally' : '.helper');
+    const from = ((actor.offsetLeft + actor.offsetWidth / 2) / field.clientWidth) * 100,
+      to = back ? 19 : 81,
       dir = back ? -1 : 1;
-    field
-      .querySelector(back ? '.rival' : '.playerSide')
-      .animate(
+    actor.animate(
         [
           { translate: '0 0' },
           { translate: -dir * 8 + 'px 0', offset: 0.25 },
@@ -186,6 +207,14 @@ async function animateTurn(i, hit, gain, loss) {
         { duration: 420 },
       );
     fx('tap');
+    if (!back && word) {
+      effect('moveWord', from, 25, colour, word).animate([
+        { left: from + '%', top: '29%' },
+        { left: '62%', top: '16%', offset: 0.4 },
+        { left: '77%', top: '30%', opacity: 1, offset: 0.8 },
+        { left: '79%', top: '40%', opacity: 0 },
+      ], { duration: 750, fill: 'forwards' });
+    }
     await pause(155);
     for (let j = 0; j < 8; j++) {
       const bolt = effect('magic', from, 56, colour);
@@ -219,15 +248,12 @@ async function animateTurn(i, hit, gain, loss) {
       return;
     }
     field.scrollIntoView({ block: 'nearest' });
+    const colour = attacks()[i]?.colour || '#80efbc';
+    if (run.enemy && (i === 1 || !loss)) {
+      effect('ward', 19, 57, colour).style.backgroundImage = `url(${townArt.ward()})`;
+      if (!hit) field.querySelector('.ally')?.animate([{ translate: '0 0' }, { translate: '0 -16px' }, { translate: '0 0' }], 390);
+    }
     if (hit) {
-      const colour = spells[i][3];
-      if (i === 1 && run.enemy)
-        effect('ward', 19, 57, colour).style.backgroundImage = `url(${townArt.ward()})`;
-      if (gain) {
-        burst(19, 60, colour);
-        number(19, colour, '+' + gain);
-        change('heroHP', run.hp + loss, 100);
-      }
       await shoot(false, colour);
       fx('win');
       number(81, '#ffe397', '−' + hit);

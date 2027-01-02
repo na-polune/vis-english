@@ -40,6 +40,31 @@ const { pathToFileURL } = require('node:url');
     await p.waitForFunction(() => S.at[0] < 20);
     await p.mouse.up();
 
+    // A running player must stop beside Leo. Tapping beyond him should route around.
+    await place(22.5, 59);
+    await p.keyboard.down('Shift');
+    await p.keyboard.down('d');
+    await p.waitForTimeout(520);
+    await p.keyboard.up('d');
+    await p.keyboard.up('Shift');
+    assert((await at())[0] <= 23.55);
+    await p.keyboard.press('e');
+    await p.waitForSelector('.conversation');
+    await p.tap('dialog [data-do=close]');
+    await place(22.5, 59);
+    const points = await p.evaluate(() => {
+      const canvas = $('terrain'), r = canvas.getBoundingClientRect(), scale = r.width / canvas.width;
+      window.trace = [];
+      const sample = () => {
+        window.trace.push(S.at.slice(0, 2));
+        if (S.at[0] < 26.4 && window.trace.length < 240) requestAnimationFrame(sample);
+      };
+      sample();
+      return [r.x + (canvas.width / 2 + 4 * TILE) * scale, r.y + (canvas.height / 2 + 12) * scale];
+    });
+    await p.touchscreen.tap(...points);
+    await p.waitForFunction(() => S.at[0] > 26.4);
+    assert(await p.evaluate(() => window.trace.every(([x, y]) => Math.hypot(x - 24.5, y - 59) >= 0.95)));
     // Walls stop the player, who can still slide along them.
     await place(10, 50.6);
     await p.keyboard.down('w');
@@ -104,6 +129,8 @@ const { pathToFileURL } = require('node:url');
       const fails = [];
       for (let stage = 0; stage < 6; stage++) {
         for (let skill = 0; skill < 3; skill++) {
+          S.friends = { Hoppet: { hearts: 2, missed: [] }, Chirrup: { hearts: 2, missed: [] } };
+          S.buddy = [null, 'Hoppet', 'Chirrup'][skill];
           modal.close();
           start(stage);
           modal.close();
@@ -120,12 +147,12 @@ const { pathToFileURL } = require('node:url');
             while (screen === 'play' && turns++ < 10) {
               picked = getQ().answer.slice();
               check();
-              cast(skill);
+              cast(skill ? 1 : 0);
               if (!run.hp) recover();
               forward();
             }
             if (i !== 2 && screen !== 'explore') fails.push('did not return from encounter');
-            if (i !== 2 && turns !== 2) fails.push('monster HP');
+            if (i !== 2 && turns !== (skill === 2 ? 3 : 2)) fails.push('monster HP');
           };
           solve(1);
           verifyGate();
@@ -136,6 +163,12 @@ const { pathToFileURL } = require('node:url');
           verifyGate();
           questAction('deliver');
           if (run.hp !== 100 || !trail().returned) fails.push('delivery');
+          verifyGate(); // Returning the words alone is not a boss conversation.
+          const [x, y] = town.sites[stage][1];
+          S.at = [x, y + 1.6, 1];
+          explore();
+          visit('boss');
+          if (!modal.querySelector('.bossTalk')) fails.push('missing boss conversation ' + stage);
           if (stage === 3 && new Set(run.ids.map((id) => all[id].passage || diary)).size !== 1)
             fails.push('mixed passages');
           solve(2);
@@ -146,7 +179,7 @@ const { pathToFileURL } = require('node:url');
     });
     assert.deepEqual(bad, []);
     assert.deepEqual(errors, []);
-    console.log('Movement, walls, frozen roads, townsfolk, resume, locked portals and 18 full quest routes passed.');
+    console.log('Movement, character collisions, tap routing, walls, ice, resume and 18 boss conversations passed.');
   } finally {
     await browser.close();
   }

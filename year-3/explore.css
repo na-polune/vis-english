@@ -276,6 +276,11 @@ dialog.wide {
 .conversation img {
   width: min(26%, 120px);
 }
+.bossTalk img.pixel {
+  width: min(30%, calc(var(--w) * 3px));
+  height: auto;
+  flex-shrink: 0;
+}
 .conversation h3,
 .clue h3 {
   margin: 0;

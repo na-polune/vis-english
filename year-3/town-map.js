@@ -280,13 +280,30 @@ const town = (() => {
     barriers.some(
       (b) => crystalsHeld < b.need && x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h,
     );
-  // Breadth-first search over eight directions, without cutting corners.
-  function route(from, to, held) {
+  // Check the whole step, even when running or taking a diagonal shortcut.
+  function crosses(x, y, u, v, body) {
+    const dx = u - x, dy = v - y, a = body.x - x, b = body.y - y;
+    const t = Math.max(0, Math.min(1, (a * dx + b * dy) / (dx * dx + dy * dy || 1)));
+    return (a - t * dx) ** 2 + (b - t * dy) ** 2 < body.radius ** 2;
+  }
+  // Breadth-first search over eight directions. Stop beside an interaction target.
+  function route(from, to, held, bodies = [], reach = 0) {
     const start = Math.floor(from[1]) * W + Math.floor(from[0]);
     const tx = Math.floor(to[0]),
       ty = Math.floor(to[1]);
     const prev = new Int32Array(W * H).fill(-1),
       queue = [start];
+    // Index just the characters within a step of each tile centre.
+    const nearby = new Map();
+    for (const o of bodies) {
+      const r = Math.ceil(o.radius + 1.5);
+      for (let j = Math.floor(o.y) - r; j <= o.y + r; j++)
+        for (let i = Math.floor(o.x) - r; i <= o.x + r; i++) {
+          const k = j * W + i;
+          if (!nearby.has(k)) nearby.set(k, []);
+          nearby.get(k).push(o);
+        }
+    }
     prev[start] = start;
     let best = start,
       least = Infinity;
@@ -294,13 +311,17 @@ const town = (() => {
       const c = queue[q],
         x = c % W,
         y = (c / W) | 0,
-        gap = Math.hypot(x - tx, y - ty);
+        px = c === start ? from[0] : x + 0.5,
+        py = c === start ? from[1] : y + 0.5,
+        local = nearby.get(c),
+        gap = reach ? Math.max(0, Math.hypot(px - to[0], py - to[1]) - reach) : Math.hypot(x - tx, y - ty);
       if (gap < least) [least, best] = [gap, c];
       if (!gap) break;
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
         const n = c + dx + dy * W;
         if (blocked(x + dx, y + dy, held) || prev[n] >= 0) continue;
         if (dx && dy && (blocked(x + dx, y, held) || blocked(x, y + dy, held))) continue;
+        if (local?.some((o) => crosses(px, py, x + dx + 0.5, y + dy + 0.5, o))) continue;
         prev[n] = c;
         queue.push(n);
       }
@@ -309,8 +330,10 @@ const town = (() => {
     for (let c = best; c !== start; c = prev[c]) path.push([(c % W) + 0.5, ((c / W) | 0) + 0.5]);
     path.reverse();
     // The nearest reachable tile is returned when the target itself is closed.
-    if (!least) path.push(to);
-    return { path, reached: !least };
+    const [x, y] = path.at(-1) || from;
+    const reached = !least && (reach > 0 || !bodies.some((o) => crosses(x, y, to[0], to[1], o)));
+    if (reached && !reach) path.push(to);
+    return { path, reached };
   }
-  return { W, H, T, ground, solid, things, districts, sites, barriers, spots, spawn, blocked, route, at };
+  return { W, H, T, ground, solid, things, districts, sites, barriers, spots, spawn, blocked, route, at, crosses };
 })();
